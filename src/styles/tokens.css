@@ -1,0 +1,91 @@
+/*
+ * Cornerman design tokens. Approved in task 1E (design/prototype.html).
+ *
+ * Fonts: the app imports '@fontsource/barlow-condensed/600.css' and '700.css' once in src/main.tsx.
+ * The prototype links the same files from node_modules.
+ *
+ * Colour rules
+ * - --you (red) is the player, --him (yellow) is the opponent. Use them for nothing else: not for
+ *   errors, not for buttons, not for the film room.
+ * - --you is never a text colour and never sits behind text (it fails 4.5:1 on every surface but --ink).
+ *   Put the word next to it in --paper.
+ * - Errors and questions for the player use --alert. Success uses --good.
+ * - Text on video sits on --scrim, never straight on the picture.
+ */
+:root {
+  /* Colour: surfaces, darkest first */
+  --ink: #0b0b0d;
+  --ink-2: #151519;
+  --ink-3: #202026;
+  --track: #2c2c33; /* empty part of a health bar or timeline */
+  --line: #74747e; /* borders of inputs and secondary buttons: 3:1 or more on every surface */
+  --scrim: rgb(11 11 13 / 85%); /* panel behind text that sits on video */
+  --placeholder: #3a3a40; /* grey stand-in for video in the prototype only */
+
+  /* Colour: text */
+  --paper: #f4f1ea;
+  --muted: #a9a59d;
+
+  /* Colour: meaning */
+  --you: #e5322d;
+  --him: #ffc72c;
+  --good: #35c77b;
+  --alert: #8fb8ff;
+  --focus: #f4f1ea;
+  --flash: #ffffff;
+
+  /* Type */
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif-condensed, sans-serif;
+  --font-text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.875rem; /* 14px: footnotes, card footers */
+  --text-sm: 1rem; /* 16px: body */
+  --text-md: 1.25rem; /* 20px: lead text, coach line */
+  --text-lg: 1.75rem; /* 28px: display labels, captions */
+  --text-xl: 2.75rem; /* 44px: fight clock */
+  --text-2xl: 4rem; /* 64px: corner clock */
+  --text-3xl: 7.5rem; /* 120px: wordmark, result headline, round banner */
+  --weight-display: 600;
+  --weight-display-bold: 700;
+  --tracking-caps: 0.04em; /* display text set in capitals */
+  --leading-tight: 1;
+  --leading-text: 1.45;
+
+  /* Space (4px steps) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Shape */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --border: 2px;
+  --focus-ring: 3px;
+  --focus-offset: 3px;
+  --target-min: 44px;
+
+  /* Motion. Reduced motion sets every duration and the shake to 0 and removes the flash. */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-slow: 400ms;
+  --arrow-ms: 400ms; /* how long the move arrow stays */
+  --flash-ms: 120ms;
+  --flash-opacity: 0.35;
+  --shake: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+    --flash-opacity: 0;
+    --shake: 0px;
+  }
+}

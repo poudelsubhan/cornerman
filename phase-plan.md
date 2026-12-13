@@ -647,13 +647,22 @@ As of 2026-12-13:
 | 0A | Done. CI green. |
 | 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip. |
 | 1B, 1C, 1D | Done, unit tests pass. The stage, sound and webcam code have not run in a browser yet (3A). Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
-| 1E | In progress (Opus). |
+| 1E | Built (`design/prototype.html`, `src/styles/tokens.css`). Waiting for the user's yes. |
 
 Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key):
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
 - Name screen sides only. `tell-cross` passed on seed 2, `tell-jab` on seed 3. The generated jab's wind-up was weak, so the jab is the cross mirrored (2A).
 - P4 failed: typed moves carry the hint "Short, physical moves work best" (2D), and only chips that passed are offered. Jab: only "I lean back so it falls short, then throw a straight right". Cross and hook chips are untested: once 2A has their frames, run each of the six once in `rewrite` mode (counted in the library ceiling) and keep those that clearly show the move; `SUGGESTIONS` becomes `Record<AttackId, string[]>`.
 - Cost: the dashboard showed $204.94 after 12 clips, about $0.005 a clip if the starting balance was $205. Well under the $1.50 limit.
+
+Screen decisions from 1E (the state notes in the prototype are the behaviour spec for 2C and 2D):
+- "His punch" picker in the corner; jab when nothing hit.
+- Review limit sentence: "This session has used all its reviews."
+- The "Simulated by FastPAN2" footer shows only once a clip exists.
+- Typed what-if text is sent exactly as typed.
+- A card carried over as "Hard to tell" does not count toward the next corner's three.
+- Pose `no_person` shows "Step into view."; "Ready" starts round 1 after 1 s.
+- The key list also shows on the paused screen. Review in Chrome or Safari; Firefox does not load the font from disk.
 
 Decisions made while building:
 - The "seven documented keys" are PAN2's, from `inference/pan-prompt-rewriter/system_prompt.md` in `ifm-ai/PAN2`: `video_style`, `lighting`, `perspective_view`, `subjects_lifecycle`, `init_frame_visual_description`, `events`, `quality`. Hit, dodge, win and lose events carry matching camera tags instead of `static`.

@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cornerman: screen prototype</title>
+<link rel="stylesheet" href="../node_modules/@fontsource/barlow-condensed/600.css" />
+<link rel="stylesheet" href="../node_modules/@fontsource/barlow-condensed/700.css" />
+<link rel="stylesheet" href="../src/styles/tokens.css" />
+<style>
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--ink); color: var(--paper);
+  font: var(--text-sm) / var(--leading-text) var(--font-text);
+}
+button, input { font: inherit; color: inherit; }
+h1, h2, h3, p, figure, ol, ul { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+:focus-visible { outline: var(--focus-ring) solid var(--focus); outline-offset: var(--focus-offset); }
+.display {
+  font-family: var(--font-display); font-weight: var(--weight-display);
+  text-transform: uppercase; letter-spacing: var(--tracking-caps); line-height: var(--leading-tight);
+}
+.num { font-family: var(--font-display); font-weight: var(--weight-display-bold); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.fine { font-size: var(--text-xs); color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ico { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 48px; padding: 0 var(--space-5); border: var(--border) solid transparent; border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-md);
+  text-transform: uppercase; letter-spacing: var(--tracking-caps); cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--paper); color: var(--ink); }
+.btn-primary:hover:not(:disabled) { background: #fff; }
+.btn-secondary { background: transparent; border-color: var(--line); color: var(--paper); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--paper); }
+.btn-quiet {
+  min-height: var(--target-min); padding: 0 var(--space-2); background: none; border: 0; color: var(--paper);
+  font: inherit; text-transform: none; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.btn-sm { min-height: var(--target-min); padding: 0 var(--space-4); font-size: var(--text-sm); }
+.btn[aria-pressed='true'] { border-color: var(--you); background: var(--ink); }
+.btn .when-on { display: none; }
+.btn[aria-pressed='true'] .when-on { display: inline; }
+
+/* ---------- Grey stand-ins for video (prototype only) ---------- */
+.ph { position: relative; background: var(--placeholder); overflow: hidden; display: grid; place-items: center; }
+.ph-video { aspect-ratio: 1248 / 704; width: 100%; }
+.ph-note { font: 12px/1.3 ui-monospace, Menlo, monospace; color: #e4e4ea; background: rgb(0 0 0 / 40%); padding: 2px 6px; border-radius: 3px; text-align: center; max-width: 90%; }
+.ph.dim::after { content: ''; position: absolute; inset: 0; background: rgb(11 11 13 / 55%); }
+
+/* ---------- Status lines ---------- */
+.status-line { display: flex; gap: var(--space-2); align-items: flex-start; }
+.is-good { color: var(--good); }
+.is-alert { color: var(--alert); }
+.pulse { width: 10px; height: 10px; margin: 0.35em 0.2em; border-radius: 50%; background: var(--paper); flex: none; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.25; } }
+
+/* ---------- Title ---------- */
+.title {
+  min-height: 100vh; display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  gap: var(--space-8); align-items: center; padding: var(--space-7) var(--space-8);
+  background: radial-gradient(ellipse at 70% 0%, #1d1d23 0%, var(--ink) 60%);
+}
+.wordmark { font-size: var(--text-3xl); font-weight: var(--weight-display-bold); }
+.wordmark:focus { outline: none; }
+.lede { font-size: var(--text-md); margin-top: var(--space-4); max-width: 26em; }
+.menu { display: grid; gap: var(--space-3); margin-top: var(--space-7); max-width: 360px; }
+.menu .btn { justify-content: flex-start; min-height: 56px; }
+.loading { margin-top: var(--space-4); max-width: 360px; }
+.loading .bar { height: 4px; background: var(--track); margin-top: var(--space-2); }
+.loading .bar i { display: block; height: 100%; background: var(--paper); }
+.setup { margin-top: var(--space-7); display: grid; gap: var(--space-4); max-width: 440px; }
+.pips { display: flex; gap: var(--space-2); }
+.pips li { width: 40px; height: 6px; background: var(--track); }
+.pips li.done { background: var(--paper); }
+.pips li.ok { background: var(--good); }
+.setup-step { font-size: var(--text-lg); text-transform: none; letter-spacing: 0; line-height: 1.15; }
+.setup-step.ready { font-size: var(--text-2xl); text-transform: uppercase; display: flex; gap: var(--space-3); align-items: center; }
+.error-line { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--alert); font-size: var(--text-md); }
+.title-media { width: 100%; max-width: 820px; justify-self: center; }
+.camera-big { aspect-ratio: 4 / 3; width: min(100%, calc((100vh - 120px) * 4 / 3)); margin-inline: auto; }
+.guide { position: absolute; inset: 12% 22% 0; width: 56%; height: 88%; stroke: var(--paper); stroke-width: 3; stroke-dasharray: 10 8; fill: none; opacity: 0.8; }
+.guide.ok { stroke: var(--good); stroke-dasharray: none; opacity: 1; }
+
+/* ---------- Fight ---------- */
+.fight { height: 100vh; display: grid; place-items: center; background: #000; overflow: hidden; }
+.stage { position: relative; width: min(100vw, calc(100vh * 1248 / 704)); aspect-ratio: 1248 / 704; }
+.stage:focus { outline: none; }
+.shaker { position: absolute; inset: 0; }
+.shaker > .ph { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage.hit .shaker { animation: shake 240ms linear; }
+@keyframes shake { 25% { translate: var(--shake) 0; } 50% { translate: calc(var(--shake) * -1) 0; } 75% { translate: 0 calc(var(--shake) / 2); } }
+.flash { position: absolute; inset: 0; background: var(--flash); opacity: 0; pointer-events: none; }
+.stage.hit .flash { animation: flash var(--flash-ms) linear; }
+@keyframes flash { from { opacity: var(--flash-opacity); } to { opacity: 0; } }
+.hud {
+  position: absolute; top: var(--space-4); left: var(--space-5); right: var(--space-5);
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--space-5); align-items: start;
+}
+.hp { background: var(--scrim); padding: var(--space-2) var(--space-4) var(--space-3); border-radius: var(--radius-sm); }
+.hp-top { display: flex; justify-content: space-between; align-items: baseline; }
+.who { font-size: var(--text-lg); display: inline-flex; align-items: center; gap: var(--space-2); }
+.hp-n { font-size: var(--text-lg); }
+.chip { width: 14px; height: 14px; border-radius: 2px; display: inline-block; flex: none; }
+.chip-you { background: var(--you); }
+.chip-him { background: var(--him); }
+.meter { height: 14px; background: var(--track); margin-top: var(--space-2); display: flex; }
+.meter i { display: block; height: 100%; transition: width var(--dur-slow) var(--ease); }
+.hp-you .meter { justify-content: flex-end; }
+.hp-you .meter i { background: var(--you); }
+.hp-him .meter i { background: var(--him); }
+.sig-chip { margin-top: var(--space-2); display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); border: var(--border) solid var(--you); border-radius: var(--radius-pill); padding: 2px var(--space-3); background: var(--ink); }
+.clockbox { background: var(--scrim); border-radius: var(--radius-sm); padding: var(--space-2) var(--space-5); text-align: center; min-width: 140px; }
+.clockbox .round { font-size: var(--text-sm); color: var(--muted); }
+.clockbox .clock { font-size: var(--text-xl); line-height: 1; display: block; }
+.clockbox.low { background: var(--paper); }
+.clockbox.low .round, .clockbox.low .clock { color: var(--ink); }
+.caption {
+  position: absolute; left: 50%; bottom: 13%; translate: -50% 0; max-width: 80%;
+  background: var(--scrim); border-left: 6px solid var(--line); padding: var(--space-3) var(--space-5);
+  font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-lg); line-height: 1.15; white-space: nowrap;
+}
+.caption.tell { border-left-color: var(--him); }
+.caption.mine { border-left-color: var(--you); }
+.banner {
+  position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; text-align: center; padding: var(--space-4) 0 var(--space-3); background: var(--scrim);
+  font-size: var(--text-3xl); font-weight: var(--weight-display-bold);
+}
+.sim-tag { position: absolute; top: 120px; left: 50%; translate: -50% 0; background: var(--scrim); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 2px var(--space-3); font-size: var(--text-xs); }
+.arrow { position: absolute; width: 140px; height: 140px; pointer-events: none; animation: arrow-in var(--dur-fast) var(--ease); }
+.arrow[data-dir='left'] { left: 14%; top: 40%; }
+.arrow[data-dir='right'] { right: 14%; top: 40%; }
+.arrow[data-dir='down'] { left: calc(50% - 70px); bottom: 22%; }
+.arrow[data-dir='up'], .arrow[data-dir='sig'] { left: calc(50% - 70px); top: 34%; }
+.arrow .halo { stroke: var(--ink); stroke-width: 22; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.arrow .line { stroke: var(--you); stroke-width: 12; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes arrow-in { from { opacity: 0; scale: 0.7; } }
+.cam { position: absolute; right: var(--space-5); bottom: var(--space-5); width: 18%; }
+.cam .ph { aspect-ratio: 4 / 3; border: var(--border) solid var(--line); border-radius: var(--radius-sm); }
+.cam-state { margin-top: var(--space-1); background: var(--scrim); padding: 2px var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-xs); display: flex; gap: var(--space-1); align-items: center; }
+.keys { position: absolute; left: var(--space-5); bottom: var(--space-5); background: var(--scrim); border-radius: var(--radius-sm); padding: var(--space-3) var(--space-4); display: grid; grid-template-columns: auto auto; gap: var(--space-1) var(--space-3); font-size: var(--text-xs); }
+dd { margin: 0; }
+kbd { font: 600 var(--text-xs) / 1 var(--font-text); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 3px 6px; min-width: 28px; text-align: center; display: inline-block; }
+
+/* Dialog */
+dialog { background: var(--ink-2); color: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-6); width: 500px; }
+dialog::backdrop { background: rgb(11 11 13 / 70%); }
+dialog h2 { font-size: var(--text-2xl); }
+dialog .keys-list { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-3); margin: var(--space-5) 0; color: var(--muted); }
+dialog .error-line { margin: var(--space-4) 0; }
+dialog .row { margin-top: var(--space-5); }
+
+/* ---------- Corner ---------- */
+.corner { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5) var(--space-6); }
+.corner-head { display: flex; align-items: center; gap: var(--space-5); }
+.corner-head h1 { font-size: var(--text-lg); margin-right: auto; }
+.corner-head h1 span { color: var(--muted); }
+.big-clock { font-size: var(--text-2xl); line-height: 1; padding: 0 var(--space-3); border-radius: var(--radius-sm); }
+.big-clock.low { background: var(--paper); color: var(--ink); }
+.corner-body { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: var(--space-7); min-height: 0; }
+.corner-left { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; }
+.picker { border: 0; padding: 0; margin: 0; display: flex; align-items: center; gap: var(--space-2); }
+.picker legend { float: left; margin-right: var(--space-2); color: var(--muted); }
+.picker label { position: relative; }
+.picker input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.picker span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-4); border: var(--border) solid var(--line); border-radius: var(--radius-pill); font-family: var(--font-display); font-weight: var(--weight-display); font-size: var(--text-md); text-transform: uppercase; letter-spacing: var(--tracking-caps); }
+.picker input:checked + span { background: var(--him); border-color: var(--him); color: var(--ink); }
+.picker input:focus-visible + span { outline: var(--focus-ring) solid var(--focus); outline-offset: var(--focus-offset); }
+.frame { width: min(100%, calc((100vh - 470px) * 1248 / 704)); border-left: 6px solid var(--him); }
+.coach { font-size: var(--text-md); line-height: 1.35; max-width: 32em; }
+.sugs { display: grid; gap: var(--space-2); }
+.sug { justify-content: flex-start; text-align: left; min-height: 44px; padding: var(--space-2) var(--space-4); font: inherit; text-transform: none; letter-spacing: 0; }
+.sug .ico { color: var(--muted); }
+.whatif { display: grid; gap: var(--space-2); }
+.whatif-top { display: flex; justify-content: space-between; align-items: baseline; }
+.whatif label { font-weight: 600; }
+.whatif-row { display: flex; gap: var(--space-2); }
+.whatif input { flex: 1; min-width: 0; min-height: 48px; background: var(--ink-3); border: var(--border) solid var(--line); border-radius: var(--radius-sm); padding: 0 var(--space-3); }
+.whatif input:focus-visible { outline-offset: 1px; }
+.corner-right { display: flex; flex-direction: column; gap: var(--space-3); min-height: 0; }
+.cards { display: grid; gap: var(--space-3); overflow: auto; min-height: 0; padding: 4px; margin: -4px; align-content: start; }
+.slot { border: var(--border) dashed var(--track); border-radius: var(--radius-md); min-height: 150px; display: grid; place-items: center; font-size: var(--text-2xl); color: var(--track); }
+.group-label { font-size: var(--text-xs); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* What-if card (shared by corner and film room) */
+.card { display: grid; grid-template-columns: clamp(200px, 18vw, 264px) minmax(0, 1fr); gap: var(--space-4); background: var(--ink-3); border: var(--border) solid transparent; border-radius: var(--radius-md); padding: var(--space-3); }
+.card.chosen { border-color: var(--you); }
+.card-media-wrap { position: relative; align-self: start; }
+.card-media { border-radius: var(--radius-sm); }
+.card-media-wrap .tag-him { position: absolute; top: var(--space-2); left: var(--space-2); }
+.card-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.tag-him { font-size: var(--text-xs); font-weight: 600; background: var(--him); color: var(--ink); border-radius: var(--radius-sm); padding: 0 var(--space-2); }
+.card-text { font-size: var(--text-sm); }
+.card-status { font-weight: 600; }
+.card-reason { font-size: var(--text-xs); color: var(--muted); }
+.card-foot { font-size: var(--text-xs); color: var(--muted); }
+.card .row { gap: var(--space-2); }
+.card.compact { grid-template-columns: minmax(0, 1fr); }
+.foot-note { font-size: var(--text-xs); color: var(--muted); }
+
+/* ---------- Result ---------- */
+.result { min-height: 100vh; position: relative; display: grid; place-items: center; overflow: hidden; }
+.result > .ph { position: absolute; inset: 0; width: 100%; height: 100%; place-items: start; padding: var(--space-4); }
+.result-panel { position: relative; background: var(--scrim); padding: var(--space-7) var(--space-8); border-radius: var(--radius-md); text-align: center; display: grid; gap: var(--space-5); justify-items: center; min-width: 720px; }
+.result h1 { font-size: var(--text-3xl); font-weight: var(--weight-display-bold); }
+.result h1:focus { outline: none; }
+.accent { width: 120px; height: 8px; }
+.accent.you { background: var(--you); } .accent.him { background: var(--him); } .accent.none { background: var(--paper); }
+.finals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); width: 100%; text-align: left; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-6); }
+.stat dd { margin: 0; font-size: var(--text-2xl); line-height: 1; }
+.stat dt { color: var(--muted); }
+.stat { display: flex; flex-direction: column-reverse; gap: var(--space-2); }
+
+/* ---------- Film room ---------- */
+.film { height: 100vh; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.film-head { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--ink-3); }
+.film-head h1 { font-size: var(--text-lg); }
+.film-head h1:focus { outline: none; }
+.ai-note { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-6); background: var(--ink-2); font-size: var(--text-sm); }
+.film-load { display: grid; place-items: center; padding: var(--space-6); }
+.drop { width: min(720px, 100%); border: var(--border) dashed var(--line); border-radius: var(--radius-md); padding: var(--space-8) var(--space-7); display: grid; gap: var(--space-5); justify-items: center; text-align: center; }
+.drop p { max-width: 34em; }
+.film-body { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: var(--space-6); padding: var(--space-5) var(--space-6); min-height: 0; }
+.film-main { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; }
+.film-video { width: min(100%, calc((100vh - 450px) * 16 / 9)); aspect-ratio: 16 / 9; cursor: crosshair; }
+.ring { position: absolute; width: 96px; height: 96px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink); translate: -50% -50%; pointer-events: none; }
+.timeline, .film-main > .whatif { width: min(100%, calc((100vh - 450px) * 16 / 9)); min-width: min(100%, 640px); }
+.timeline { display: grid; gap: var(--space-2); }
+.track { position: relative; height: 40px; background: var(--track); border-radius: var(--radius-sm); }
+.sel { position: absolute; top: 0; bottom: 0; background: rgb(244 241 234 / 18%); border-inline: 3px solid var(--paper); }
+.playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--paper); }
+.marker { position: absolute; top: 50%; translate: -50% -50%; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); font: 700 var(--text-sm) / 1 var(--font-text); cursor: pointer; }
+.marker[aria-current='true'] { box-shadow: 0 0 0 3px var(--alert); }
+.ends { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--muted); }
+.ranges { display: grid; grid-template-columns: auto 1fr auto 1fr auto auto; gap: var(--space-3); align-items: center; }
+.ranges label { white-space: nowrap; }
+.ranges output { font-variant-numeric: tabular-nums; display: inline-block; min-width: 4.5em; color: var(--muted); }
+.ranges input { width: 100%; accent-color: var(--paper); }
+.film-side { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; overflow: auto; padding: 4px; margin: -4px; }
+.side-block { display: grid; gap: var(--space-3); }
+.side-block h2 { font-size: var(--text-md); text-transform: none; letter-spacing: 0; font-family: var(--font-text); font-weight: 600; }
+.watching { display: flex; gap: var(--space-2); align-items: baseline; flex-wrap: wrap; }
+.tag-earlier { font-size: var(--text-xs); border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 0 var(--space-2); color: var(--muted); }
+.moments { display: grid; gap: var(--space-3); }
+.moment { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-3); background: var(--ink-3); border-radius: var(--radius-md); padding: var(--space-3); border: var(--border) solid transparent; }
+.moment.open { border-color: var(--alert); }
+.moment .ph { aspect-ratio: 16 / 9; border-radius: var(--radius-sm); }
+.moment-body { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.moment-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); color: var(--ink); font-weight: 700; font-size: var(--text-xs); }
+.moment b { font-weight: 600; }
+.indet { height: 4px; background: var(--track); overflow: hidden; position: relative; }
+.indet i { position: absolute; top: 0; bottom: 0; width: 30%; background: var(--paper); animation: indet 1.4s ease-in-out infinite; }
+@keyframes indet { from { left: -30%; } to { left: 100%; } }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); width: min(100%, calc((100vh - 560px) * 2 * 1248 / 704 + 16px)); min-width: min(100%, 720px); }
+.compare figcaption { font-size: var(--text-md); margin-bottom: var(--space-2); }
+.compare .ph { aspect-ratio: 1248 / 704; }
+
+/* ---------- Errors gallery ---------- */
+.gallery { padding: var(--space-6); display: grid; gap: var(--space-4); }
+.gallery h1 { font-size: var(--text-lg); }
+.gallery .cards { grid-template-columns: 1fr 1fr; overflow: visible; }
+
+/* ---------- Reduced motion: no shake, no flash, nothing moves ---------- */
+/* Transitions already use the duration tokens, which tokens.css sets to 0. */
+@media (prefers-reduced-motion: reduce) {
+  .stage.hit .shaker, .stage.hit .flash, .arrow, .pulse, .indet i { animation: none; }
+}
+/* The same, switched on by the prototype's "Reduced motion" box. */
+:root[data-motion='reduce'] { --dur-fast: 0ms; --dur: 0ms; --dur-slow: 0ms; --flash-opacity: 0; --shake: 0px; }
+:root[data-motion='reduce'] .stage.hit .shaker, :root[data-motion='reduce'] .stage.hit .flash,
+:root[data-motion='reduce'] .arrow, :root[data-motion='reduce'] .pulse, :root[data-motion='reduce'] .indet i { animation: none; }
+
+/* ---------- Prototype controls (not part of the product) ---------- */
+.pt-toggle {
+  position: fixed; right: 0; top: 50%; translate: 0 -50%; z-index: 50; writing-mode: vertical-rl;
+  font: 600 13px/1 var(--font-text); background: #fff; color: #111; border: 2px dashed #555; border-right: 0; border-radius: 8px 0 0 8px; padding: 14px 8px; cursor: pointer;
+}
+.pp {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 340px; z-index: 60; overflow: auto;
+  background: #fff; color: #111; font: 14px/1.4 var(--font-text); padding: 16px 18px 40px; border-left: 3px dashed #555;
+  box-shadow: -8px 0 30px rgb(0 0 0 / 40%);
+}
+.pp :focus-visible { outline: 3px solid #1a56db; outline-offset: 2px; }
+.pp h2 { font-size: 16px; }
+.pp h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #444; margin: 14px 0 4px; }
+.pp-head { display: flex; justify-content: space-between; align-items: center; }
+.pp button { font: inherit; background: #eee; color: #111; border: 1px solid #888; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.pp-note { background: #f3f3f3; border-left: 3px solid #555; padding: 8px 10px; margin: 8px 0; }
+.pp a { display: block; color: #111; text-decoration: none; padding: 3px 6px; border-radius: 4px; }
+.pp a:hover { background: #eee; }
+.pp a[aria-current='page'] { background: #111; color: #fff; }
+.pp .opts { display: grid; gap: 6px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<button id="pt" class="pt-toggle" type="button" aria-expanded="false" aria-controls="pp">Screens and states</button>
+<aside id="pp" class="pp" hidden aria-label="Prototype controls">
+  <div class="pp-head"><h2>Prototype</h2><button id="pp-close" type="button">Close</button></div>
+  <p>Showing: <strong id="pp-cur"></strong></p>
+  <p id="pp-note" class="pp-note"></p>
+  <div class="opts">
+    <label><input type="checkbox" id="pp-rm" /> Reduced motion</label>
+    <button id="pp-hide" type="button">Hide prototype controls (press P to bring them back)</button>
+  </div>
+  <nav id="pp-nav" aria-label="Screens and states"></nav>
+  <p style="margin-top:14px;color:#444">Grey boxes stand in for video and camera; their monospace notes are not product copy. Designed for 1440×900, checked at 1280×720.</p>
+</aside>
+
+<script>
+'use strict'
+const NAME = 'Rex Malone'
+const PUNCH = {
+  jab: { word: 'jab', title: 'Jab', tell: 'Left shoulder: jab', watch: 'left shoulder', answer: 'slip right', dir: 'right' },
+  cross: { word: 'right hand', title: 'Right hand', tell: 'Right shoulder: right hand', watch: 'right shoulder', answer: 'slip left', dir: 'left' },
+  hook: { word: 'hook', title: 'Hook', tell: 'Left elbow: hook', watch: 'left elbow', answer: 'duck', dir: 'down' },
+}
+const SUGGESTIONS = {
+  jab: ['I knock his glove down and step in with a right uppercut', 'I lean back so it falls short, then throw a straight right', 'I step in close and hook to his body'],
+  cross: ['I roll under his arm and come up with a left hook', 'I step back and jab him as he falls short', 'I block it with my left glove and fire a right hand'],
+  hook: ['I step inside it and drive an uppercut up the middle', 'I step back out of range and throw a straight right', 'I block it with my right glove and throw a left hook'],
+}
+const ERRORS = {
+  moderated: ["FastPAN2 wouldn't simulate that. Describe the move differently.", 'Edit'],
+  busy: ['FastPAN2 is busy. Try again in a moment.', 'Try again'],
+  no_credit: ['The simulation account is out of credit.', null],
+  limit_reached: ['This session has used all its simulations.', null],
+  timed_out: ['That took too long. Try again.', 'Try again'],
+  failed: ["That simulation didn't finish. Try again.", 'Try again'],
+}
+
+const ICONS = {
+  check: '<path d="M4 12.5l5 5L20 6.5"/>',
+  cross: '<path d="M6 6l12 12M18 6L6 18"/>',
+  ask: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17.2" r=".6"/>',
+  alert: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v6"/><circle cx="12" cy="16.8" r=".6"/>',
+  clock: '<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/>',
+  info: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+}
+const ico = (n) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`
+const ph = (note, cls = 'ph-video', extra = '') => `<div class="ph ${cls}" ${extra}><span class="ph-note">${note}</span></div>`
+
+/* ---------- Title ---------- */
+function title({ loading = false, cam = null }) {
+  const left = cam ? setup(cam) : `
+    <div class="menu">
+      <button class="btn btn-primary" data-go="cam-view" data-autofocus ${loading ? 'disabled' : ''}>Fight with camera</button>
+      <button class="btn btn-secondary" data-go="fight-r1" ${loading ? 'disabled' : ''}>Fight with keyboard</button>
+      <button class="btn btn-secondary" data-go="film-load">Film room</button>
+    </div>
+    <div class="loading" role="status">${loading ? `Loading 9 of 16<div class="bar" aria-hidden="true"><i style="width:56%"></i></div>` : ''}</div>`
+  const right = cam
+    ? `<div class="ph camera-big" style="transform:scaleX(-1)">
+         ${cam === 'none' ? '' : `<svg class="guide ${cam === 'ready' ? 'ok' : ''}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M38 34a12 14 0 1 0 24 0a12 14 0 1 0-24 0M12 100c0-22 14-34 30-36h16c16 2 30 14 30 36"/></svg>`}
+         <span class="ph-note" style="transform:scaleX(-1)">Camera, mirrored${cam === 'none' ? ': none found' : ''}</span></div>`
+    : ph('Video: guard clip, looping, muted')
+  return `<main class="title">
+    <div><h1 class="wordmark display" tabindex="-1">Cornerman</h1>
+      <p class="lede">Get hit. See what you should have done. Do it.</p>${left}</div>
+    <div class="title-media">${right}</div></main>`
+}
+function setup(cam) {
+  if (cam === 'none') return `<div class="setup">
+      <p class="error-line" role="alert">${ico('alert')}<span>We can't see a camera. You can fight with the keyboard.</span></p>
+      <div class="row"><button class="btn btn-primary" data-go="fight-r1" data-autofocus>Fight with keyboard</button>
+      <button class="btn-quiet" data-go="title">Back</button></div></div>`
+  const step = { view: 0, noperson: 0, guard: 1, ready: 2 }[cam]
+  const pips = [0, 1, 2].map((i) => `<li class="${cam === 'ready' ? 'ok' : i < step ? 'done' : ''}"></li>`).join('')
+  const text = cam === 'ready' ? `<span class="setup-step ready display is-good">${ico('check')}Ready</span>`
+    : `<span class="setup-step display">${step === 0 ? 'Stand so your head and shoulders are in view.' : 'Hold your guard.'}</span>`
+  return `<div class="setup">
+    <ol class="pips" aria-hidden="true">${pips}</ol>
+    <p role="status">${text}</p>
+    ${cam === 'noperson' ? `<p class="error-line">${ico('alert')}<span>Step into view.</span></p>` : ''}
+    <p class="fine">Your camera stays on this computer.</p>
+    <div class="row"><button class="btn btn-secondary" data-go="fight-r1" data-autofocus>Fight with keyboard</button>
+    <button class="btn-quiet" data-go="title">Back</button></div></div>`
+}
+
+/* ---------- Fight ---------- */
+function hp(side, v) {
+  const you = side === 'you'
+  const name = you ? `<span class="who display"><i class="chip chip-you"></i>You</span>` : `<span class="who display">${NAME}<i class="chip chip-him"></i></span>`
+  const n = `<span class="num hp-n">${v}</span>`
+  return `<div class="hp hp-${side}"><div class="hp-top">${you ? name + n : n + name}</div>
+    <div class="meter" aria-hidden="true"><i style="width:${v}%"></i></div>${you ? '<!--sig-->' : ''}</div>`
+}
+function arrowSvg(dir) {
+  const path = dir === 'sig' ? 'M50 80V30M30 48l20-20 20 20M18 50a32 32 0 1 0 64 0a32 32 0 1 0-64 0' : 'M20 50h60M55 25l25 25-25 25'
+  const rot = { right: 0, down: 90, left: 180, up: -90, sig: 0 }[dir]
+  return `<svg class="arrow" data-dir="${dir}" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${rot} 50 50)"><path class="halo" d="${path}"/><path class="line" d="${path}"/></g></svg>`
+}
+function fight(o) {
+  const { round = 1, clock = '0:32', you = 100, him = 100, input = 'keyboard', clip = 'guard clip', caption = null,
+    arrow = null, cam = 'ready', banner = null, sig = null, simTag = false, paused = null, low = false } = o
+  const sigChip = sig ? `<span class="sig-chip">${ico('check')}Your move: ${PUNCH[sig].word} · 2 left</span>` : ''
+  const keys = input === 'keyboard' && round === 1 && !paused ? `<dl class="keys" aria-label="Keys">
+      <dt><kbd>←</kbd></dt><dd>Slip left</dd><dt><kbd>→</kbd></dt><dd>Slip right</dd><dt><kbd>↓</kbd></dt><dd>Duck</dd>
+      <dt><kbd>Space</kbd></dt><dd>Counter</dd><dt><kbd>Enter</kbd></dt><dd>Your move</dd><dt><kbd>Esc</kbd></dt><dd>Pause</dd></dl>` : ''
+  const camBox = input === 'camera' ? `<div class="cam"><div class="ph" style="transform:scaleX(-1)"><span class="ph-note" style="transform:scaleX(-1)">You, mirrored</span></div>
+      ${cam === 'lost' ? `<p class="cam-state is-alert" role="status">${ico('alert')}Step into view.</p>` : ''}</div>` : ''
+  return `<main class="fight"><div class="stage" tabindex="-1" data-autofocus aria-label="Fight. Round ${round}.">
+    <div class="shaker">${ph(`Video: ${clip}`)}</div>
+    <div class="hud">${hp('you', you).replace('<!--sig-->', sigChip)}
+      <div class="clockbox ${low ? 'low' : ''}"><span class="round display">Round ${round}</span><span class="clock num">${clock}</span></div>
+      ${hp('him', him)}</div>
+    ${simTag ? '<p class="sim-tag">Simulation</p>' : ''}
+    ${caption ? `<p class="caption ${caption.kind || ''}" role="status">${caption.text}</p>` : '<p class="sr-only" role="status"></p>'}
+    ${arrow ? arrowSvg(arrow) : ''}
+    ${banner ? `<p class="banner display">${banner}</p>` : ''}
+    ${camBox}${keys}<div class="flash"></div></div>
+    ${paused ? pauseDialog(paused) : ''}</main>`
+}
+function pauseDialog(kind) {
+  return `<dialog aria-labelledby="pz"><h2 id="pz" class="display">Paused</h2>
+    ${kind === 'cam' ? `<p class="error-line">${ico('alert')}<span>We can't see a camera. You can fight with the keyboard.</span></p>` : ''}
+    <dl class="keys-list"><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Slip left, slip right</dd><dt><kbd>↓</kbd></dt><dd>Duck</dd>
+      <dt><kbd>Space</kbd></dt><dd>Counter</dd><dt><kbd>Enter</kbd></dt><dd>Your move</dd></dl>
+    <div class="row"><button class="btn btn-primary" data-resume data-autofocus>${kind === 'cam' ? 'Fight with keyboard' : 'Resume'}</button>
+    <button class="btn btn-secondary" data-go="title">Leave fight</button></div></dialog>`
+}
+
+/* ---------- What-if card (corner and film room) ---------- */
+function card(c) {
+  const { text, attack = null, state, secs = 14, error = null, cached = false, chosen = false, reason = null, round = 2, compact = false } = c
+  let status = '', actions = '', media
+  const hasClip = ['judging', 'worked', 'failed', 'unclear'].includes(state)
+  if (state === 'queued') status = `<p class="card-status status-line muted">${ico('clock')}Waiting to start</p>`
+  if (state === 'running') status = `<p class="card-status status-line"><i class="pulse" aria-hidden="true"></i>Simulating · ${secs} s</p>`
+  if (state === 'judging') status = `<p class="card-status status-line"><i class="pulse" aria-hidden="true"></i>Checking the result</p>`
+  if (state === 'worked') {
+    status = `<p class="card-status status-line is-good">${ico('check')}It worked</p>`
+    if (attack) actions = `<button class="btn btn-secondary btn-sm" aria-pressed="${chosen}" data-choose><span class="when-on">${ico('check')}</span>Use this in round ${round}</button>`
+  }
+  if (state === 'failed') status = `<p class="card-status status-line">${ico('cross')}It didn't work</p>`
+  if (state === 'unclear') {
+    status = `<p class="card-status status-line is-alert">${ico('ask')}Hard to tell. Did it work?</p>`
+    actions = `<button class="btn btn-secondary btn-sm">Yes</button><button class="btn btn-secondary btn-sm">No</button>`
+  }
+  if (state === 'error') {
+    const [msg, act] = ERRORS[error]
+    status = `<p class="card-status status-line is-alert">${ico('alert')}<span>${msg}</span></p>`
+    if (act) actions = `<button class="btn btn-secondary btn-sm">${act}</button>`
+  }
+  if (hasClip) media = ph(state === 'judging' ? 'Simulated clip, looping' : 'Simulated clip, looping, muted', 'ph-video card-media')
+  else media = ph(attack ? `Start frame: ${attack}.png` : 'Start frame', 'ph-video card-media dim')
+  const foot = hasClip ? `<p class="card-foot">${cached ? 'Simulated earlier' : `Simulated by FastPAN2 in ${secs} s`}</p>` : ''
+  const tag = attack ? `<span class="tag-him">${PUNCH[attack].title}</span>` : ''
+  return `<article class="card ${chosen ? 'chosen' : ''} ${compact ? 'compact' : ''}">
+    ${compact ? '' : `<div class="card-media-wrap">${media}${tag}</div>`}
+    <div class="card-body">
+      ${compact ? '' : `<p class="card-text">“${text}”</p>`}
+      <div role="status">${status}</div>
+      ${reason ? `<p class="card-reason">${reason}</p>` : ''}
+      ${actions || foot ? `<div class="row">${actions}${foot}</div>` : ''}</div></article>`
+}
+
+/* ---------- Corner ---------- */
+function coachLine(punch, times) {
+  if (!times) return 'He never touched you. Invent something new.'
+  const p = PUNCH[punch], n = { 1: 'once', 2: 'twice' }[times] || `${times} times`
+  return `His ${p.word} caught you ${n}. Watch his ${p.watch}, then ${p.answer}.`
+}
+function corner(o) {
+  const { round = 1, clock = '0:58', punch = 'jab', times = 2, cards = [], carried = [], low = false, typed = '' } = o
+  const next = round + 1
+  const used = cards.length
+  const full = used >= 3
+  const usedText = cards.map((c) => c.text)
+  const picker = ['jab', 'cross', 'hook'].map((k) => `<label><input type="radio" name="punch" value="${k}" ${k === punch ? 'checked' : ''} /><span>${PUNCH[k].title}</span></label>`).join('')
+  // Only suggestions that passed a real simulation are offered. Cross and hook are not tested yet.
+  const offered = punch === 'jab' ? [SUGGESTIONS.jab[1]] : SUGGESTIONS[punch]
+  const sugs = offered.map((s) => {
+    const done = usedText.includes(s)
+    return `<button class="btn btn-secondary sug" data-go="corner-running" ${done || full ? 'disabled' : ''}>${ico(done ? 'check' : 'plus')}<span>${s}</span></button>`
+  }).join('')
+  const slots = cards.map((c) => card({ ...c, round: next })).join('') + Array.from({ length: 3 - used }, (_, i) => `<div class="slot" aria-hidden="true">${used + i + 1}</div>`).join('')
+  const carry = carried.length ? `<p class="group-label">From the last corner</p>${carried.map((c) => card({ ...c, round: next })).join('')}<p class="group-label">This corner</p>` : ''
+  return `<main class="corner">
+    <header class="corner-head"><h1 class="display" tabindex="-1">Corner <span>· after round ${round}</span></h1>
+      <span class="big-clock num ${low ? 'low' : ''}" role="timer" aria-label="${clock} left in the corner">${clock}</span>
+      <button class="btn btn-primary" data-go="fight-r2-intro" data-autofocus>Start round ${next}</button></header>
+    <div class="corner-body">
+      <section class="corner-left" aria-label="What hit you">
+        <fieldset class="picker"><legend>His punch</legend>${picker}</fieldset>
+        ${ph(`Freeze frame: ${punch}.png, the moment it lands`, 'ph-video frame')}
+        <p class="coach">${coachLine(punch, times)}</p>
+        <div class="sugs">${sugs}</div>
+        <form class="whatif" onsubmit="event.preventDefault();location.hash='corner-running'">
+          <div class="whatif-top"><label for="wi">What if I…</label><span class="fine">${used} of 3 used</span></div>
+          <div class="whatif-row"><input id="wi" maxlength="140" autocomplete="off" value="${typed}" ${full ? 'disabled' : ''} />
+          <button class="btn btn-primary" ${full ? 'disabled' : ''}>Simulate</button></div>
+          <p class="fine">Short, physical moves work best</p>
+        </form>
+      </section>
+      <section class="corner-right" aria-label="Simulations">
+        <div class="cards">${carry}${slots}</div>
+        <p class="foot-note">A simulation shows one way it could go. It is not a prediction.</p>
+      </section>
+    </div></main>`
+}
+
+/* ---------- Result ---------- */
+function result({ head, who, slipped, landed, most, you, him }) {
+  return `<main class="result">${ph(`Video: last frame of the ${who === 'him' ? 'lose' : 'win'} clip, held`)}
+    <div class="result-panel">
+      <h1 class="display" tabindex="-1">${head}</h1><div class="accent ${who}" aria-hidden="true"></div>
+      <div class="finals">${hp('you', you)}${hp('him', him)}</div>
+      <dl class="stats">
+        <div class="stat"><dt>Punches slipped</dt><dd class="num">${slipped}</dd></div>
+        <div class="stat"><dt>Punches landed</dt><dd class="num">${landed}</dd></div>
+        <div class="stat"><dt>The punch that hit you most</dt><dd class="num display">${most}</dd></div></dl>
+      <div class="row"><button class="btn btn-primary" data-go="fight-r1-intro" data-autofocus>Fight again</button>
+      <button class="btn btn-secondary" data-go="film-load">Film room</button></div></div></main>`
+}
+
+/* ---------- Film room ---------- */
+const MOMENTS = [
+  { n: 1, frame: 18, at: '0:14.3', pos: 41.9, obs: 'His right hand drops to his chest as he jabs.', fix: 'Keep the right glove on the chin while the jab goes out.' },
+  { n: 2, frame: 47, at: '0:17.9', pos: 52.6, obs: 'He backs straight up with his chin raised.', fix: 'Tuck the chin and step back at an angle.' },
+  { n: 3, frame: 80, at: '0:22.0', pos: 64.7, obs: 'He leans over his front foot to reach with a hook.', fix: 'Step in first, then throw the hook from balance.' },
+]
+function film(o) {
+  const { step, ring = false, cached = false, outcome = null, open = 1, err = null, sim = null, typed = false } = o
+  const head = `<header class="film-head"><button class="btn-quiet" data-go="title">Back to title</button>
+      <h1 class="display" tabindex="-1">Film room</h1></header>
+    <p class="ai-note">${ico('info')}AI feedback from still frames. It can be wrong. Check it with a coach.</p>`
+  if (step === 1) return `<main class="film">${head}<div class="film-load"><div class="drop">
+      <button class="btn btn-primary" data-autofocus data-go="film-pick">Load a boxing clip</button>
+      <p>The video stays on this computer. Still frames go to Anthropic for feedback and to Reactor for simulation. Use footage you have the right to share.</p>
+      ${err ? `<p class="error-line" role="alert">${ico('alert')}<span>This video format won't play here. Try an MP4.</span></p>` : '<p class="fine">Or drop a video file here.</p>'}
+    </div></div></main>`
+  const reviewed = step >= 4 && outcome === 'moments'
+  const markers = reviewed ? MOMENTS.map((m) => `<button class="marker" style="left:${m.pos}%" aria-label="Moment ${m.n} at ${m.at}" aria-current="${step === 5 && m.n === open}">${m.n}</button>`).join('') : ''
+  const locked = step === 3
+  const timeline = `<div class="timeline">
+      <div class="track"><div class="sel" style="left:35.3%;width:35.3%"></div><div class="playhead" style="left:${step === 5 ? MOMENTS[open - 1].pos : 35.3}%"></div>${markers}</div>
+      <div class="ends" aria-hidden="true"><span>0:00</span><span>0:34</span></div>
+      <div class="ranges">
+        <label for="rs">Start <output id="os">0:12.0</output></label><input id="rs" type="range" min="0" max="34" step="0.1" value="12" ${locked ? 'disabled' : ''} />
+        <label for="re">End <output id="oe">0:24.0</output></label><input id="re" type="range" min="0" max="34" step="0.1" value="24" ${locked ? 'disabled' : ''} />
+        <span class="fine" id="olen">12.0 s of 12 s</span><button class="btn btn-secondary btn-sm" ${locked ? 'disabled' : ''}>Play section</button></div></div>`
+  const video = step === 5
+    ? `<div class="compare">
+        <figure><figcaption class="display">What happened</figcaption>${ph(typed ? 'Real clip, 5 s from 0:19.5, looping' : `Real clip, 5 s from ${MOMENTS[open - 1].at}, looping`)}</figure>
+        <figure><figcaption class="display">What it could look like</figcaption>${sim === 'running' ? ph('Start frame, 1248×704', 'ph-video dim') : ph('Simulated clip, looping, muted')}</figure></div>
+       ${card(sim === 'running' ? { state: 'running', secs: 9, compact: true } : { state: 'worked', secs: 23, compact: true, reason: 'He keeps the right glove up and the jab still lands.' })}
+       <div><button class="btn btn-secondary btn-sm" data-go="${typed ? 'film-pick-ringed' : 'film-review'}">Back to clip</button></div>`
+    : `<div class="ph film-video" tabindex="0" role="application" aria-label="Clip at 0:12.0. Click the boxer, or move the ring with the arrow keys." data-picker>
+        <span class="ph-note">Your clip, paused at the start of the section</span>${ring ? '<div class="ring" style="left:58%;top:46%"></div>' : ''}</div>${timeline}`
+  let side = ''
+  if (step === 2) side = `<div class="side-block"><p>Pick up to 12 seconds, then click the boxer to review.</p>
+      <div><button class="btn btn-primary" data-go="film-reading" ${ring ? '' : 'disabled'} data-review>Review this boxer</button></div></div>`
+  if (step === 3) side = `<div class="side-block" role="status"><p class="display" style="font-size:var(--text-lg)">Reading 96 frames</p>
+      <div class="indet" aria-hidden="true"><i></i></div>
+      <div><button class="btn btn-secondary btn-sm" data-go="film-pick-ringed" data-autofocus>Cancel</button></div></div>`
+  if (step >= 4) {
+    const failMsg = {
+      none: 'Nothing clear to fix in this section. Try another few seconds.',
+      lost: 'We lost track of this boxer. Pick a clearer section.',
+      failed: "The review didn't finish. Try again, or pick a frame and describe a move yourself.",
+      limit: 'This session has used all its reviews.',
+    }[outcome]
+    if (outcome === 'moments' || outcome === 'none') {
+      side = `<div class="side-block"><p class="watching"><b>Watching: red trunks, black gloves</b>${cached ? '<span class="tag-earlier">Reviewed earlier</span>' : ''}
+          <button class="btn-quiet" data-go="film-pick">Wrong boxer?</button></p>
+        ${outcome === 'none' ? `<p role="status">${failMsg}</p>` : `<p>Busy jab, but his right hand drops and he backs up in straight lines.</p>
+        <ol class="moments">${MOMENTS.map((m) => `<li class="moment ${step === 5 && m.n === open ? 'open' : ''}">${ph(`Frame ${m.frame}`)}
+          <div class="moment-body"><p><span class="moment-num" aria-hidden="true">${m.n}</span> <span class="muted">${m.at}</span></p>
+          <p>${m.obs}</p><p><b>Fix:</b> ${m.fix}</p>
+          ${step === 5 && m.n === open ? `<p class="status-line fine">${sim === 'running' ? '<i class="pulse" aria-hidden="true"></i>Simulating · 9 s' : `<span class="is-good">${ico('check')}</span>It worked`}</p>`
+            : `<div><button class="btn btn-secondary btn-sm" data-go="film-compare-running" aria-label="Show me moment ${m.n}">Show me</button></div>`}</div></li>`).join('')}</ol>`}
+        </div>`
+    } else {
+      side = `<div class="side-block"><p class="error-line" role="alert">${ico('alert')}<span>${failMsg}</span></p>
+        ${outcome === 'failed' ? '<div><button class="btn btn-primary" data-go="film-reading">Try again</button></div>' : ''}</div>`
+    }
+  }
+  const whatif = step === 3 ? '' : `<form class="whatif" onsubmit="event.preventDefault();location.hash='film-typed'">
+      <div class="whatif-top"><label for="fwi">What if I…</label><span class="fine">From the frame at ${step === 5 && !typed ? MOMENTS[open - 1].at : typed ? '0:19.5' : '0:12.0'}</span></div>
+      <div class="whatif-row"><input id="fwi" maxlength="140" autocomplete="off" /><button class="btn btn-primary">Simulate</button></div></form>`
+  return `<main class="film">${head}<div class="film-body"><section class="film-main" aria-label="Clip">${video}${whatif}</section>
+    <section class="film-side" aria-label="Review">${side}</section></div></main>`
+}
+
+/* ---------- Errors gallery ---------- */
+function errorsGallery() {
+  const texts = ['I spin out to his left and throw a hook', 'I step in close and hook to his body', 'I lean back so it falls short, then throw a straight right', 'I roll under his arm and come up with a left hook', 'I knock his glove down and step in with a right uppercut', 'I block it with my right glove and throw a left hook']
+  return `<main class="gallery"><h1 class="display" tabindex="-1">Simulation errors, as each card shows them</h1>
+    <p class="muted">A corner never holds more than three cards; this page shows all six errors side by side. "Try again" resubmits the same move in the same slot. "Edit" puts the text back in the What if box and frees the slot. Out of credit and limit reached also disable Simulate and the suggestions.</p>
+    <div class="cards">${Object.keys(ERRORS).map((e, i) => card({ text: texts[i], attack: 'jab', state: 'error', error: e })).join('')}</div></main>`
+}
+
+/* ---------- States ---------- */
+const S = (group, id, label, view, note) => ({ group, id, label, view, note })
+const STATES = [
+  S('Title', 'title-loading', 'Loading clips', () => title({ loading: true }), 'The 16 fight clips load on this screen. "Loading 9 of 16" counts real files. Fight buttons wait; Film room works at once.'),
+  S('Title', 'title', 'Ready', () => title({}), 'Focus starts on "Fight with camera". The guard clip loops silently on the right.'),
+  S('Title', 'cam-view', 'Camera: stand in view', () => title({ cam: 'view' }), 'Shown while the camera and pose model start, and until a person is seen. The camera picture is mirrored (CSS only).'),
+  S('Title', 'cam-noperson', 'Camera: step into view', () => title({ cam: 'noperson' }), 'Pose status no_person after the camera started.'),
+  S('Title', 'cam-guard', 'Camera: hold your guard', () => title({ cam: 'guard' }), 'calibrate() is running. If the player moves too much it simply starts again here.'),
+  S('Title', 'cam-ready', 'Camera: ready', () => title({ cam: 'ready' }), 'Round 1 starts by itself 1 s later: the player is standing back from the keyboard.'),
+  S('Title', 'cam-none', 'Camera: none found', () => title({ cam: 'none' }), 'Pose status no_camera (or permission denied). Focus moves to "Fight with keyboard".'),
+
+  S('Fight', 'fight-r1-intro', 'Round start banner', () => fight({ clock: '0:45', clip: 'intro clip', banner: 'Round 1' }), 'The banner shows over the intro clip for 1.5 s with the bell. Focus goes to the stage, never a button, so Space and Enter stay fight keys.'),
+  S('Fight', 'fight-r2-intro', 'Round 2 start', () => fight({ round: 2, clock: '0:45', clip: 'intro clip', banner: 'Round 2', input: 'camera', you: 76, him: 82, sig: 'jab' }), 'Same banner every round. Health carries over from the last round.'),
+  S('Fight', 'fight-r1', 'Guard, keyboard, round 1', () => fight({}), 'Keyboard mode shows the key guide in round 1 only. Try ← → ↓ Space Enter here: an arrow shows where the move was read, for 400 ms. Esc pauses.'),
+  S('Fight', 'fight-r1-tell', 'Tell named (round 1 only)', () => fight({ clip: 'tell-jab clip', caption: { kind: 'tell', text: PUNCH.jab.tell } }), 'Round 1 only. The caption appears at tellAt and goes at decideAt. Other tells: "Right shoulder: right hand", "Left elbow: hook". Yellow edge = his punch.'),
+  S('Fight', 'fight-r1-moved', 'Move recognised', () => fight({ clip: 'tell-jab clip', caption: { kind: 'tell', text: PUNCH.jab.tell }, arrow: 'right' }), 'The arrow appears on the side the player moved: left, right, down for a duck, up for a counter, a ringed arrow for their move. It is drawn before the branch, on the "moved" effect.'),
+  S('Fight', 'fight-hit-still', 'Hit: did not move', () => fight({ clip: 'hit-jab clip', you: 88, caption: { text: "You didn't move." } }), 'Entering this state plays the hit effect: a white flash (120 ms, 35%) and an 8 px shake, at most once a second. Turn on Reduced motion to see that both are gone. The line stays until the next tell.'),
+  S('Fight', 'fight-hit-wrong', 'Hit: wrong move', () => fight({ clip: 'hit-jab clip', you: 76, caption: { text: 'You ducked. It was a jab.' } }), 'Template: "You {slipped left | slipped right | ducked}. It was a {jab | right hand | hook}." Shown in every round.'),
+  S('Fight', 'fight-cam', 'Camera mode, round 2', () => fight({ round: 2, clock: '0:38', input: 'camera', you: 76, him: 82 }), 'Camera mode: the mirrored camera sits bottom right. Keyboard still works. No key guide after round 1.'),
+  S('Fight', 'fight-cam-lost', 'Camera: person lost', () => fight({ round: 2, clock: '0:31', input: 'camera', you: 76, him: 82, cam: 'lost' }), 'Pose status no_person mid-round. The fight does not pause; the keyboard still works. A lost camera (track ended) pauses instead.'),
+  S('Fight', 'fight-sig-new', 'New move ready', () => fight({ round: 2, clock: '0:44', input: 'camera', you: 76, him: 82, sig: 'hook', caption: { kind: 'mine', text: 'New move ready: hands up' } }), 'When the signature arrives (also mid-round). Shown for 2.5 s. The chip under your bar stays while uses are left: "Your move: {punch} · {n} left".'),
+  S('Fight', 'fight-sig-coming', 'Hands up for your move', () => fight({ round: 2, clock: '0:27', input: 'camera', you: 76, him: 82, sig: 'hook', clip: 'tell-hook clip', caption: { kind: 'mine', text: 'Hands up for your move' } }), 'Every round, while the punch your move was made for is coming (tellAt to decideAt) and uses are left. Red edge = you. Keyboard: Enter.'),
+  S('Fight', 'fight-sig-play', 'Your move plays', () => fight({ round: 2, clock: '0:25', input: 'camera', you: 76, him: 57, sig: 'hook', clip: 'whatif clip (the simulation)', simTag: true, arrow: 'sig' }), 'The simulated clip plays on the stage with a "Simulation" tag for its whole length (AC9). His bar drops by 25.'),
+  S('Fight', 'fight-paused', 'Paused', () => fight({ clock: '0:32', paused: 'plain' }), 'Esc, a hidden tab or a lost camera pauses video, clock and input. Modal dialog: focus starts on Resume; Esc also resumes. Leave fight goes to the title.'),
+  S('Fight', 'fight-paused-cam', 'Paused: camera lost', () => fight({ round: 2, clock: '0:31', input: 'camera', you: 76, him: 82, paused: 'cam' }), 'Camera track ended. "Fight with keyboard" resumes the round with the keyboard only.'),
+  S('Fight', 'fight-r3-low', 'Round 3, last 10 seconds', () => fight({ round: 3, clock: '0:07', low: true, input: 'camera', you: 24, him: 31 }), 'Under 10 s the clock box turns paper with ink text. No blinking.'),
+
+  S('Corner', 'corner-start', 'Arrived, hits', () => corner({}), 'Clock counts down from 1:00; at 0 the next round starts by itself. Focus starts on "Start round 2". "His punch" defaults to the punch that hit most and changes the frame and the suggestions. A suggestion simulates on one click. Only suggestions that passed a real simulation are offered: one for the jab so far; cross and hook are tested once their frames exist. Coach line template: "His {punch} caught you {once | twice | N times}. Watch his {left shoulder | right shoulder | left elbow}, then {slip right | slip left | duck}."'),
+  S('Corner', 'corner-nohits', 'Arrived, no hits', () => corner({ times: 0, clock: '0:57' }), 'No hits: "His punch" defaults to jab.'),
+  S('Corner', 'corner-running', 'Running', () => corner({ clock: '0:41', cards: [
+    { text: SUGGESTIONS.jab[0], attack: 'jab', state: 'judging', secs: 21 },
+    { text: 'I slip right and fire two body shots', attack: 'jab', state: 'running', secs: 14 },
+    { text: SUGGESTIONS.jab[2], attack: 'jab', state: 'queued' }] }), 'Three at most per corner. While waiting the card shows its start frame, dimmed. The seconds count locally from elapsedMs. The footer appears once a clip exists.'),
+  S('Corner', 'corner-results', 'Results', () => corner({ clock: '0:21', cards: [
+    { text: SUGGESTIONS.jab[0], attack: 'jab', state: 'worked', secs: 21, reason: 'He pushes the glove down and the uppercut lands clean.' },
+    { text: 'I slip right and fire two body shots', attack: 'jab', state: 'failed', secs: 24, reason: 'The slip happens but his jab still clips the head.' },
+    { text: SUGGESTIONS.jab[2], attack: 'jab', state: 'unclear', secs: 26 }] }), 'The judge reason shows under the outcome when there is one. Yes and No turn an unclear card into worked or didn\'t work.'),
+  S('Corner', 'corner-chosen', 'Move chosen, last 10 s', () => corner({ clock: '0:08', low: true, cards: [
+    { text: SUGGESTIONS.jab[0], attack: 'jab', state: 'worked', secs: 21, chosen: true, reason: 'He pushes the glove down and the uppercut lands clean.' },
+    { text: SUGGESTIONS.jab[1], attack: 'jab', state: 'worked', cached: true, reason: 'He leans back, the jab falls short and the right lands.' },
+    { text: 'I slip right and fire two body shots', attack: 'jab', state: 'failed', secs: 24 }] }), '"Use this in round 2" is a toggle; one card at most is chosen (red border, check). With three cards used the input and suggestions are disabled. If nothing is chosen, the first card to become "It worked" is used.'),
+  S('Corner', 'corner-carry', 'Question from last corner', () => corner({ round: 2, punch: 'hook', times: 3, clock: '0:50', carried: [
+    { text: SUGGESTIONS.jab[2], attack: 'jab', state: 'unclear', secs: 26 }], cards: [
+    { text: SUGGESTIONS.hook[0], attack: 'hook', state: 'running', secs: 6 }] }), 'A card that became "Hard to tell" during the round waits here. It does not count toward this corner\'s three.'),
+  S('Corner', 'errors', 'Every simulation error', errorsGallery, 'The six error sentences in the card. In the film room the same card is used.'),
+
+  S('Result', 'result-ko', 'Knockout', () => result({ head: 'Knockout', who: 'you', slipped: 17, landed: 9, most: 'Hook', you: 40, him: 0 }), 'Focus starts on "Fight again". Red bar = you won; yellow = he won; paper = draw.'),
+  S('Result', 'result-points-win', 'You won on points', () => result({ head: 'You won on points', who: 'you', slipped: 21, landed: 11, most: 'Jab', you: 52, him: 30 })),
+  S('Result', 'result-points-lose', 'You lost on points', () => result({ head: 'You lost on points', who: 'him', slipped: 9, landed: 4, most: 'Right hand', you: 18, him: 46 })),
+  S('Result', 'result-stopped', 'He stopped you', () => result({ head: 'He stopped you', who: 'him', slipped: 5, landed: 2, most: 'Jab', you: 0, him: 74 })),
+  S('Result', 'result-draw', 'Draw (no hits taken)', () => result({ head: 'Draw', who: 'none', slipped: 30, landed: 14, most: 'None', you: 100, him: 100 }), 'With no hits, the punch that hit you most is "None".'),
+
+  S('Film room', 'film-load', '1 Load a clip', () => film({ step: 1 }), 'The button opens the file picker; dropping a file on the box works too.'),
+  S('Film room', 'film-load-error', '1 Format error', () => film({ step: 1, err: true })),
+  S('Film room', 'film-pick', '2 Pick section and boxer', () => film({ step: 2 }), 'Two range inputs set Start and End; they keep the section at 12 s or less by moving the other end. The picture shows the Start frame, and the ring is placed on it. Click the boxer, or focus the picture and use the arrow keys (the first press puts the ring in the middle). Review stays disabled until there is a ring. Changing the section or ring after a review clears that review.'),
+  S('Film room', 'film-pick-ringed', '2 Boxer ringed', () => film({ step: 2, ring: true }), 'Click anywhere on the picture to move the ring.'),
+  S('Film room', 'film-reading', '3 Reading frames', () => film({ step: 3, ring: true }), '"Reading N frames" uses the real count (8 per second). Cancel returns to step 2 and ignores the late answer.'),
+  S('Film room', 'film-review', '4 Review with moments', () => film({ step: 4, ring: true, outcome: 'moments' }), 'Markers on the timeline and the numbered list match. "Wrong boxer?" returns to step 2 with the section kept.'),
+  S('Film room', 'film-review-cached', '4 Review done earlier', () => film({ step: 4, ring: true, outcome: 'moments', cached: true }), 'cached: true shows "Reviewed earlier" (AC10).'),
+  S('Film room', 'film-none', '4 Nothing to fix', () => film({ step: 4, ring: true, outcome: 'none' })),
+  S('Film room', 'film-lost', '4 Lost the boxer', () => film({ step: 4, ring: true, outcome: 'lost' }), 'sure: false.'),
+  S('Film room', 'film-failed', '4 Review failed', () => film({ step: 4, ring: true, outcome: 'failed' }), '503 or network failure. The what-if box below still works.'),
+  S('Film room', 'film-limit', '4 Review limit (proposed words)', () => film({ step: 4, ring: true, outcome: 'limit' }), 'PROPOSED: the plan gives no sentence for MAX_REVIEWS reached.'),
+  S('Film room', 'film-compare-running', '5 Show me: simulating', () => film({ step: 5, outcome: 'moments', open: 1, sim: 'running' }), 'The real clip replays 5 s from the moment\'s frame beside the simulation. The open moment is outlined and its marker ringed.'),
+  S('Film room', 'film-compare-ready', '5 Show me: ready', () => film({ step: 5, outcome: 'moments', open: 1, sim: 'ready' })),
+  S('Film room', 'film-typed', '5 Own what-if, no review', () => film({ step: 5, typed: true, sim: 'running' }), 'Any paused frame plus a typed move, without a review (AC7).'),
+]
+const byId = Object.fromEntries(STATES.map((s) => [s.id, s]))
+
+/* ---------- Router ---------- */
+const app = document.getElementById('app')
+let lastFight = 'fight-r1'
+function show() {
+  const id = byId[location.hash.slice(1)] ? location.hash.slice(1) : 'title'
+  const st = byId[id]
+  app.innerHTML = st.view()
+  if (id.startsWith('fight') && !id.startsWith('fight-paused')) lastFight = id
+  document.getElementById('pp-cur').textContent = `${st.group} · ${st.label}`
+  document.getElementById('pp-note').textContent = st.note || ''
+  document.getElementById('pp-note').hidden = !st.note
+  for (const a of document.querySelectorAll('#pp-nav a')) a.setAttribute('aria-current', a.hash === `#${id}` ? 'page' : 'false')
+  const dlg = app.querySelector('dialog')
+  if (dlg) {
+    dlg.showModal()
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); location.hash = lastFight })
+  }
+  const panelOpen = !document.getElementById('pp').hidden && document.getElementById('pp').contains(document.activeElement)
+  if (!panelOpen) (app.querySelector('[data-autofocus]:not(:disabled)') || app.querySelector('h1'))?.focus()
+  if (st.fx === 'hit') hitFx()
+}
+for (const s of STATES) if (s.id.startsWith('fight-hit')) s.fx = 'hit'
+
+let lastFlash = 0
+function hitFx() {
+  const stage = app.querySelector('.stage')
+  if (!stage || Date.now() - lastFlash < 1000) return
+  lastFlash = Date.now()
+  stage.classList.remove('hit'); void stage.offsetWidth; stage.classList.add('hit')
+  setTimeout(() => stage.classList.remove('hit'), 300)
+}
+function flashArrow(dir) {
+  const stage = app.querySelector('.stage')
+  stage.querySelector('.arrow')?.remove()
+  stage.insertAdjacentHTML('beforeend', arrowSvg(dir))
+  const el = stage.querySelector('.arrow')
+  setTimeout(() => el.remove(), 400)
+}
+
+document.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]')
+  if (go && !go.disabled) { location.hash = go.dataset.go; return }
+  if (e.target.closest('[data-resume]')) { location.hash = lastFight; return }
+  const choose = e.target.closest('[data-choose]')
+  if (choose) {
+    const on = choose.getAttribute('aria-pressed') !== 'true'
+    for (const b of app.querySelectorAll('[data-choose]')) { b.setAttribute('aria-pressed', 'false'); b.closest('.card').classList.remove('chosen') }
+    choose.setAttribute('aria-pressed', String(on)); choose.closest('.card').classList.toggle('chosen', on)
+    return
+  }
+  const picker = e.target.closest('[data-picker]')
+  if (picker) {
+    const r = picker.getBoundingClientRect()
+    placeRing(picker, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100)
+  }
+})
+function placeRing(picker, x, y) {
+  let ring = picker.querySelector('.ring')
+  if (!ring) { picker.insertAdjacentHTML('beforeend', '<div class="ring"></div>'); ring = picker.querySelector('.ring') }
+  ring.style.left = `${Math.min(100, Math.max(0, x))}%`
+  ring.style.top = `${Math.min(100, Math.max(0, y))}%`
+  const btn = app.querySelector('[data-review]')
+  if (btn) btn.disabled = false
+}
+const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`
+document.addEventListener('input', (e) => {
+  const s = document.getElementById('rs'), en = document.getElementById('re')
+  if (!s || (e.target !== s && e.target !== en)) return
+  let a = +s.value, b = +en.value
+  if (e.target === s) { if (b < a + 0.5) b = a + 0.5; if (b - a > 12) b = a + 12 } else { if (a > b - 0.5) a = b - 0.5; if (b - a > 12) a = b - 12 }
+  a = Math.max(0, a); b = Math.min(34, b); s.value = a; en.value = b
+  document.getElementById('os').textContent = fmt(a); document.getElementById('oe').textContent = fmt(b)
+  document.getElementById('olen').textContent = `${(b - a).toFixed(1)} s of 12 s`
+  const sel = app.querySelector('.sel'); sel.style.left = `${(a / 34) * 100}%`; sel.style.width = `${((b - a) / 34) * 100}%`
+})
+
+const FIGHT_KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down', ' ': 'up', Enter: 'sig' }
+document.addEventListener('keydown', (e) => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)
+  const panel = document.getElementById('pp')
+  if (!typing && (e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey) {
+    const hide = !document.getElementById('pt').hidden
+    document.getElementById('pt').hidden = hide
+    if (hide) panel.hidden = true
+    return
+  }
+  if (e.key === 'Escape' && !panel.hidden && panel.contains(e.target)) { closePanel(); return }
+  const picker = e.target.closest?.('[data-picker]')
+  if (picker && e.key.startsWith('Arrow')) {
+    e.preventDefault()
+    const ring = picker.querySelector('.ring')
+    const x = ring ? parseFloat(ring.style.left) : 50, y = ring ? parseFloat(ring.style.top) : 50
+    const d = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[e.key]
+    placeRing(picker, ring ? x + d[0] : 50, ring ? y + d[1] : 50)
+    return
+  }
+  const stage = app.querySelector('.stage')
+  if (!stage || app.querySelector('dialog[open]') || panel.contains(e.target)) return
+  if (e.key === 'Escape') { location.hash = lastFight.includes('-cam') ? 'fight-paused-cam' : 'fight-paused'; return }
+  const dir = FIGHT_KEYS[e.key]
+  if (dir && !e.repeat && !/^(BUTTON|A)$/.test(e.target.tagName)) { e.preventDefault(); flashArrow(dir) }
+})
+
+/* ---------- Prototype panel ---------- */
+const nav = document.getElementById('pp-nav')
+nav.innerHTML = [...new Set(STATES.map((s) => s.group))].map((g) => `<h3>${g}</h3>` +
+  STATES.filter((s) => s.group === g).map((s) => `<a href="#${s.id}">${s.label}</a>`).join('')).join('')
+const pt = document.getElementById('pt'), pp = document.getElementById('pp')
+function closePanel() { pp.hidden = true; pt.setAttribute('aria-expanded', 'false'); pt.focus() }
+pt.addEventListener('click', () => { const open = pp.hidden; pp.hidden = !open; pt.setAttribute('aria-expanded', String(open)); if (open) pp.querySelector('a[aria-current="page"]')?.focus() })
+document.getElementById('pp-close').addEventListener('click', closePanel)
+document.getElementById('pp-hide').addEventListener('click', () => { pp.hidden = true; pt.hidden = true })
+document.getElementById('pp-rm').addEventListener('change', (e) => {
+  if (e.target.checked) document.documentElement.dataset.motion = 'reduce'
+  else delete document.documentElement.dataset.motion
+})
+window.addEventListener('hashchange', show)
+show()
+</script>
+</body>
+</html>
