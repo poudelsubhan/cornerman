@@ -18,6 +18,8 @@ export interface CaptionEvent {
   to: number
   text: string
   camera?: CameraTag[]
+  /** What the opponent does, as PAN2's own action row. */
+  action?: string
 }
 
 /**
@@ -59,7 +61,9 @@ export function libraryCaption(spec: { initialFrame: string; events: CaptionEven
         time_range_sec: time,
         event_description: event.text,
         camera_motion: [{ time_range_sec: time, camera_motion: event.camera ?? ['static'] }],
-        contained_actions: [],
+        contained_actions: event.action
+          ? [{ time_range_sec: time, action: `<|Subject1|> ${event.action}` }]
+          : [],
       }
     }),
     quality: {

@@ -21,10 +21,11 @@ const INITIAL_FRAME: Record<StartingPoint, string> = {
   'dodge-hook': stretched,
 }
 
-const tell = (loadUp: string, punch: string, back: string): CaptionEvent[] => [
+/** A punch at the camera has to be told as what visibly changes, or the model only raises the glove. */
+const tell = (loadUp: string, punch: string, action: string, back: string): CaptionEvent[] => [
   { from: 0, to: 1.2, text: 'He bounces in guard.' },
   { from: 1.2, to: 2.2, text: loadUp },
-  { from: 2.2, to: 3, text: punch },
+  { from: 2.2, to: 3, text: punch, action },
   { from: 3, to: 5, text: back },
 ]
 
@@ -71,24 +72,27 @@ export const LIBRARY_SPEC: Record<LibraryClipId, { startsFrom: StartingPoint; ev
     startsFrom: 'guard',
     events: tell(
       'He dips his left shoulder and draws the yellow glove on the right side of the frame back to his cheek, and holds it there.',
-      'He snaps that glove straight at the viewer.',
-      'He pulls it back to guard.',
+      'He extends that arm fully and drives the yellow glove straight into the camera. The glove rushes forward and grows huge until it fills the middle of the frame.',
+      'punches the camera with a fully extended straight left jab.',
+      'He pulls the arm back, the glove shrinking away from the camera, and returns to guard.',
     ),
   },
   'tell-cross': {
     startsFrom: 'guard',
     events: tell(
       'He turns his right shoulder back and cocks the yellow glove on the left side of the frame beside his jaw, and holds it there.',
-      'He drives that glove straight at the viewer.',
-      'Back to guard.',
+      'He rotates his body and extends his right arm fully, driving that yellow glove straight into the camera. The glove rushes forward and grows huge until it fills the middle of the frame.',
+      'punches the camera with a fully extended straight right hand.',
+      'He pulls the arm back, the glove shrinking away from the camera, and returns to guard.',
     ),
   },
   'tell-hook': {
     startsFrom: 'guard',
     events: tell(
       'He sinks and lifts his left elbow out wide on the right side of the frame, and holds it there.',
-      'He swings that glove in a wide arc toward the viewer.',
-      'Back to guard.',
+      'He swings that yellow glove in a wide arc from the right into the camera. The glove rushes forward and grows huge until it fills the middle of the frame.',
+      'throws a wide left hook into the camera.',
+      'He pulls the arm back, the glove shrinking away from the camera, and returns to guard.',
     ),
   },
   'hit-jab': { startsFrom: 'jab', events: hit },
