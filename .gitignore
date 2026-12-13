@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+runs
+public/library-fixture
+public/mediapipe/wasm
+probe-out
+test-results
+.DS_Store
