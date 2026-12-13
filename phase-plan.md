@@ -640,6 +640,7 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
 - `rewrite_status: fallback_raw` means the plain sentence was used as the caption. Treat the take as suspect; for a live what-if, let the judge decide.
 - The rewriter sees only the frame and the prompt, never earlier clips. Every prompt must stand alone.
 - The installed ffmpeg has no `drawtext`. Number frames in the browser canvas or count tiles.
-- `gh` has a different account active. Use the `GH_TOKEN=` prefix from 0A and leave the active account alone.
+- `gh` has a different account active. Use the `GH_TOKEN=` prefix from 0A and leave the active account alone. Push with: `GH_TOKEN=$(gh auth token -u poudelsubhan) git -c credential.helper= -c credential.helper='!gh auth git-credential' push`.
+- Already done before the build started: 0A steps 1 and 2 (repo, `.gitignore`, `main` and `mvp` pushed) and a local `.env` with empty keys. Start 0A at step 3.
 - Unit and e2e tests must pass with no keys set. If a test needs a key, the test is wrong.
 - Browsers block sound until a click. Call `sound.unlock()` in the title button handler.
