@@ -385,7 +385,7 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
   - `load` fetches every clip to a Blob and makes object URLs, so play never touches the network.
   - A pool of 5 stacked `<video muted playsinline preload="auto">`. `prepare` puts each clip in a hidden element and seeks to `startAt`. `cut` starts the prepared element, waits for its first `requestVideoFrameCallback`, then fades the old one out over `fadeMs`. The old frame stays visible until the new one is painted, so there is never a blank. A `cut` to an unprepared clip still works, only later. `guard` always keeps one element.
   - Marks come from `requestVideoFrameCallback`: fire each mark once per cut, in order, when `mediaTime >= mark`, even if frames were skipped. On tell clips the rate is 1 up to `tellAt`, then `tellRate × rate`. `whatif:` clips run from 0.083 to their end.
-  - Sound is synthesised: bell = sines at 880, 1320 and 2217 Hz with a 1.8 s decay, struck three times; punch = an 80→40 Hz sine thump plus 60 ms of low-passed noise at 900 Hz (`punch_him` at 1600 Hz); whoosh = band-passed noise swept 400→1800 Hz over 180 ms; crowd = looped low-passed noise whose gain swells over 1.5 s.
+  - The bell and both punches are CC0 recordings in `public/sounds/` (changed 2026-12-13 on the user's ask; they were synthesised). The rest is synthesised: whoosh = band-passed noise swept 400→1800 Hz over 180 ms; crowd = looped low-passed noise whose gain swells over 1.5 s.
   - `scripts/fixture.ts` writes `public/library-fixture/`: 16 five-second `testsrc2` clips with different hues, a PNG for each attack frame, and a valid `fighter.json` (`tellAt` 1.2, `decideAt` 2.3, `tellRate` 1, `counterAt` 1.2).
 - **Files** — `src/stage/*` and tests, `scripts/fixture.ts`.
 - **Verify** — Unit tests on the mark tracker: skipped frames still fire every mark once and in order; a cut resets it. The Playwright check for AC3 is in 3A.
@@ -645,7 +645,7 @@ As of 2026-12-13:
 | Task | State |
 |---|---|
 | 0A | Done. CI green. |
-| 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip; the film room is built as designed and they run when it arrives. |
+| 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 ran on 2026-12-13 on public-domain sparring footage (`demo/sparring.mp4`, git-ignored; source in `docs/demo-script.md`). P6: the marked boxer was named correctly and the three remarks fit the cited frames, with one overstated detail (head "past" the front knee). P5: both people stayed recognisable and he jabbed as described; the judge ruled the fix failed because the rear hand drifted. |
 | 1B, 1C, 1D | Done. Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
 | 1E | Built (`design/prototype.html`, `src/styles/tokens.css`). Approved. |
 | 2A, 2B, 2C, 2D | Done. |

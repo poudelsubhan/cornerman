@@ -5,7 +5,7 @@
 - `npm run build && npm start`, then open `http://127.0.0.1:8787` in Chrome, full screen.
 - Allow the camera once, so no prompt appears on stage.
 - Rehearse once with the two what-ifs and the review below. They are then saved in `runs/` and load without a network. Use at most 4 clips and 1 review.
-- Have the sparring clip on the desktop.
+- Film room clip: `demo/sparring.mp4`. It is 6.75 s from 38.15 s of "Airmen trains for Rumble in the Deid IV", U.S. Air Force video by Senior Airman Violette Hosack, public domain (https://commons.wikimedia.org/wiki/File:Airmen_trains_for_Rumble_in_the_Deid_IV_(955484).webm). Mark the man in the white shirt. Showing military footage does not mean the Department of Defense endorses this.
 
 ## Script
 

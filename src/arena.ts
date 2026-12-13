@@ -7,19 +7,21 @@ export function createArena(base: string) {
   const host = document.createElement('div')
   host.className = 'host'
   const stage = new ClipStage(host)
+  const sound = createSound()
   let loading: Promise<FighterLibrary> | null = null
 
   return {
     /** The stage's videos live in here; a screen shows them by putting it on the page. */
     host,
     stage,
-    sound: createSound(),
+    sound,
     load(onProgress: (done: number, total: number) => void): Promise<FighterLibrary> {
       loading ??= (async () => {
         const res = await fetch(`${base}/fighter.json`)
         const library = FighterLibrary.parse(await res.json())
         await stage.load(library, base, onProgress)
         // Held in memory too, so nothing is fetched during a bout.
+        await sound.load()
         for (const attack of ATTACKS) {
           const timing = library.attacks[attack]
           const frame = await fetch(`${base}/${timing.frame}`)
