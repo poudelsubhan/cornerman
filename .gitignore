@@ -7,3 +7,4 @@ public/mediapipe/wasm
 probe-out
 test-results
 .DS_Store
+demo
