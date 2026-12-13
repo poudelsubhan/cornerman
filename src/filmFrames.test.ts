@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cropAround, frameTimes, letterbox, reviewRequest, sheetCount, startFrame } from './filmFrames'
+import {
+  cropAround,
+  frameTimes,
+  letterbox,
+  reviewRequest,
+  sameShot,
+  sheetCount,
+  startFrame,
+} from './filmFrames'
 
 /** A video that takes a moment to seek, and canvases that note which second they were drawn at. */
-function fakePage() {
+function fakePage(shade: (at: number, x: number, y: number) => number = () => 0) {
   const drawn: number[] = []
   const video = Object.assign(new EventTarget(), { videoWidth: 640, videoHeight: 360, at: 0 })
   Object.defineProperty(video, 'currentTime', {
@@ -13,7 +21,12 @@ function fakePage() {
       })
     },
   })
-  const context = new Proxy({} as Record<string, unknown>, {
+  const getImageData = (_x: number, _y: number, width: number, height: number) => ({
+    data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) =>
+      shade(video.at, Math.floor(i / 4) % width, Math.floor(i / 4 / width)),
+    ),
+  })
+  const context = new Proxy({ getImageData } as Record<string, unknown>, {
     get: (target, key) =>
       key === 'drawImage' ? () => drawn.push(video.at) : (target[key as string] ?? (() => {})),
   })
@@ -41,6 +54,20 @@ it('reads one frame at a time from the same video', async () => {
   const { video, drawn } = fakePage()
   await Promise.all([startFrame(video, 1, { x: 0, y: 0 }), startFrame(video, 2, { x: 0, y: 0 })])
   expect(drawn).toEqual([1, 2])
+})
+
+describe('camera shots', () => {
+  it('end before a cut and begin after one', async () => {
+    const { video } = fakePage((at) => (at < 1 ? 0 : 200))
+    expect(await sameShot(video, 0.5, 0, 2)).toEqual({ start: 0, end: 0.875 })
+    expect(await sameShot(video, 1.5, 0.5, 2)).toEqual({ start: 1, end: 2 })
+  })
+
+  it('are not broken by a moving camera', async () => {
+    // Stripes that slide a quarter of the picture at every frame: everything moves, no colour changes.
+    const { video } = fakePage((at, x) => ((x + Math.round(at * 8) * 16) % 64 < 32 ? 0 : 200))
+    expect(await sameShot(video, 0.5, 0, 2)).toEqual({ start: 0, end: 2 })
+  })
 })
 
 describe('film frames', () => {

@@ -15,7 +15,7 @@
 | 0:20 | The corner opens. | "A boxer gets sixty seconds here. So does the world model." |
 | 0:30 | Ask for a move, type it, and start a suggestion beside it. | "Someone shout a move." Then, while they run: "It starts from the exact frame where I got hit." |
 | 1:00 | A move worked. Choose it, start round 2, raise both hands on that punch. | "That move did not exist a minute ago." |
-| 1:25 | Film room. Load the clip, mark the boxer, review, press Show me. | "Here the right hand drops. And here is the fix, from the same frame." |
+| 1:25 | Film room. Load the clip, mark the boxer, review, press Show me. | "Here the right hand drops. And here is the fix, from the moment before." |
 | 1:50 | Stop on the two clips side by side. | "Games ship with a fixed list of moves. This one makes the move you asked for." |
 
 The corner lasts 60 seconds, then round 2 starts by itself. Start the two what-ifs by 0:35.

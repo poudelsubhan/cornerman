@@ -49,8 +49,22 @@ const reviewAnswer = {
   sure: true,
   summary: 'Drops the left hand.',
   moments: [
-    { frame: 3, kind: 'guard_down', observation: 'a', fix: 'b', whatIf: 'The boxer lifts his left glove' },
-    { frame: 40, kind: 'chin_up', observation: 'a', fix: 'b', whatIf: 'The boxer tucks his chin' },
+    {
+      frame: 3,
+      start: 1,
+      kind: 'guard_down',
+      observation: 'a',
+      fix: 'b',
+      whatIf: 'The boxer lifts his left glove',
+    },
+    {
+      frame: 40,
+      start: 39,
+      kind: 'chin_up',
+      observation: 'a',
+      fix: 'b',
+      whatIf: 'The boxer tucks his chin',
+    },
   ],
 }
 
@@ -264,6 +278,18 @@ describe('frames and reviews', () => {
     const second = await app.post('/api/reviews', { ...review, frameCount: 9 })
     expect(second).toMatchObject({ status: 429, body: { error: { code: 'limit_reached' } } })
     expect(claude.parse).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [5, 9, 5], // after its mistake: starts on it
+    [20, 2, 12], // more than a second early
+    [3, -4, 0], // before the first frame
+  ])('starts the simulation of frame %i asked from %i at %i', async (frame, asked, used) => {
+    const moment = { ...reviewAnswer.moments[0], frame, start: asked }
+    const claude = stubClaude(() => ({ ...reviewAnswer, moments: [moment] }))
+    const app = await start({ claude: claude.client })
+    const { body } = await app.post('/api/reviews', { ...review, frameCount: 32 })
+    expect(body.moments[0].start).toBe(used)
   })
 
   it('gives no moments when unsure', async () => {

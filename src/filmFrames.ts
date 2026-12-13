@@ -142,6 +142,51 @@ export async function thumbnail(video: HTMLVideoElement, time: number): Promise<
   return element.toDataURL('image/jpeg', 0.7)
 }
 
+const SHOT = { width: 64, height: 36 }
+/** A shift in the picture's colours larger than this, between frames 1/8 s apart, is a camera cut. */
+const CUT = 0.14
+
+/** The share of the picture in each colour, at 4 levels a channel. A moving camera or boxer barely changes it. */
+function colours(pixels: Uint8ClampedArray): number[] {
+  const bins = new Array<number>(64).fill(0)
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [r = 0, g = 0, b = 0] = [pixels[i], pixels[i + 1], pixels[i + 2]]
+    const bin = (r >> 6) * 16 + (g >> 6) * 4 + (b >> 6)
+    bins[bin] = (bins[bin] ?? 0) + 4 / pixels.length
+  }
+  return bins
+}
+
+const change = (a: number[], b: number[]) =>
+  a.reduce((sum, share, i) => sum + Math.abs(share - (b[i] ?? 0)), 0) / 2
+
+/**
+ * The part of `from`..`to` that is in the same camera shot as the second `at`.
+ * Each end is a time at which that shot was seen, so playing between them shows no cut.
+ */
+export async function sameShot(video: HTMLVideoElement, at: number, from: number, to: number) {
+  const { context } = canvas(SHOT.width, SHOT.height)
+  const read = (time: number) =>
+    readAt(video, time, () => {
+      context.drawImage(video, 0, 0, SHOT.width, SHOT.height)
+      return colours(context.getImageData(0, 0, SHOT.width, SHOT.height).data)
+    })
+  let start = from
+  let last = from
+  let before = await read(from)
+  for (let i = 1; from + i / REVIEW_FPS <= to + 1e-6; i++) {
+    const time = from + i / REVIEW_FPS
+    const picture = await read(time)
+    if (change(before, picture) > CUT) {
+      if (time > at + 1e-6) return { start, end: last }
+      start = time
+    }
+    before = picture
+    last = time
+  }
+  return { start, end: last }
+}
+
 /** The frame a simulation starts from. */
 export async function startFrame(video: HTMLVideoElement, time: number, ring: Point): Promise<Blob> {
   const crop = cropAround(video.videoWidth, video.videoHeight, ring)

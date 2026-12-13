@@ -251,3 +251,21 @@
 .compare .media {
   aspect-ratio: 1248 / 704;
 }
+/* While comparing, the two videos take the whole width and the review moves below them. */
+.film.comparing {
+  height: auto;
+  min-height: 100vh;
+}
+.film.comparing .film-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+.film.comparing .film-side {
+  overflow: visible;
+  max-width: 720px;
+}
+.film.comparing .compare,
+.film.comparing .film-main > article,
+.film.comparing .film-main > .whatif {
+  width: min(100%, calc((100vh - 360px) * 2 * 1248 / 704 + 16px));
+  min-width: min(100%, 900px);
+}

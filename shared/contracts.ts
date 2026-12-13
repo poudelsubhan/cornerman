@@ -116,7 +116,8 @@ export const ReviewRequest = z.object({
 export type ReviewRequest = z.infer<typeof ReviewRequest>
 
 export const ReviewMoment = z.object({
-  frame: z.int().nonnegative(),
+  frame: z.int().nonnegative(), // where the mistake shows
+  start: z.int().nonnegative(), // where its simulation begins, at or before `frame`
   kind: MomentKind,
   observation: z.string(),
   fix: z.string(),

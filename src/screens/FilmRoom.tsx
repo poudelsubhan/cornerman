@@ -1,10 +1,11 @@
-// The player's own footage: review a boxer, then simulate the fix from that exact frame.
+// The player's own footage: review a boxer, then simulate the fix from just before the mistake.
 import {
   type ChangeEvent,
   type DragEvent,
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -13,7 +14,15 @@ import { REVIEW_FPS, REVIEW_MAX_SECONDS } from '../../shared/config'
 import { type ReviewMoment, ReviewView } from '../../shared/contracts'
 import { Icon } from '../components/Icon'
 import { WhatIfCard } from '../components/WhatIfCard'
-import { frameTimes, type Marked, type Point, reviewRequest, startFrame, thumbnail } from '../filmFrames'
+import {
+  frameTimes,
+  type Marked,
+  type Point,
+  reviewRequest,
+  sameShot,
+  startFrame,
+  thumbnail,
+} from '../filmFrames'
 import { useFocus } from '../useFocus'
 import { failureFrom, useClipUrl, type WhatIfItem, type WhatIfStore } from '../whatIfs'
 
@@ -33,6 +42,7 @@ type Review =
 interface Comparison {
   /** Seconds into the clip the simulation starts from. */
   from: number
+  end: number | null // where the replay beside it holds; null until the camera shot is known
   /** Which moment was opened; null for the player's own move. */
   moment: number | null
   /** null while the start frame is on its way; 'lost' if it never got there. */
@@ -192,14 +202,27 @@ export function FilmRoom({
     }
   }
 
-  /** Sends the frame at `from`, then asks what `text` would have looked like. */
-  const simulate = async (from: number, text: string, moment: number | null) => {
+  /**
+   * Asks what `text` would have looked like from `lead` seconds before the second `at`.
+   * A camera cut inside that lead shortens it, and the replay beside the answer stops before the next one.
+   */
+  const simulate = async (at: number, lead: number, text: string, moment: number | null) => {
     if (!clip) return
     player.current?.pause()
-    const comparing: Comparison = { from, moment, key: null }
+    let comparing: Comparison = { from: Math.max(0, at - lead), end: null, moment, key: null }
     setComparison(comparing)
-    const settle = (key: string) => setComparison((now) => (now === comparing ? { ...comparing, key } : now))
+    const settle = (change: Partial<Comparison>) => {
+      const now = { ...comparing, ...change }
+      const was = comparing
+      comparing = now
+      setComparison((shown) => (shown === was ? now : shown))
+    }
     try {
+      const first = comparing.from
+      const last = Math.min(clip.duration - 0.05, first + REPLAY_S)
+      const shot = await sameShot(clip.reader, at, first, Math.max(first, last))
+      const from = shot.start
+      settle({ from, end: shot.end })
       const frame = await startFrame(clip.reader, from, ring ?? { x: 0.5, y: 0.5 })
       const res = await fetch('/api/frames', {
         method: 'POST',
@@ -208,9 +231,9 @@ export function FilmRoom({
       })
       if (!res.ok) throw await failureFrom(res)
       const { frameId } = (await res.json()) as { frameId: string }
-      settle(store.submit({ source: { kind: 'film', frameId }, text, seed: SEED }))
+      settle({ key: store.submit({ source: { kind: 'film', frameId }, text, seed: SEED }) })
     } catch {
-      settle('lost')
+      settle({ key: 'lost' })
     }
   }
 
@@ -218,17 +241,18 @@ export function FilmRoom({
     review.state === 'done' ? review.start + moment.frame / REVIEW_FPS : 0
   const open = (index: number) => {
     const moment = review.state === 'done' ? review.view.moments[index] : undefined
-    if (moment) void simulate(momentTime(moment), moment.whatIf, index)
+    if (!moment) return
+    void simulate(momentTime(moment), (moment.frame - moment.start) / REVIEW_FPS, moment.whatIf, index)
   }
   const item = items.find((candidate) => candidate.key === comparison?.key)
   const from = comparison?.from ?? time
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    void simulate(from, typed, null)
+    void simulate(from, 0, typed, null)
   }
 
   return (
-    <main className="film">
+    <main className={comparison ? 'film comparing' : 'film'}>
       <header className="film-head">
         <button type="button" className="btn-quiet" onClick={onBack}>
           Back to title
@@ -250,6 +274,7 @@ export function FilmRoom({
               <Compare
                 clip={clip}
                 from={comparison.from}
+                end={comparison.end}
                 store={store}
                 item={item}
                 lost={comparison.key === 'lost'}
@@ -569,6 +594,7 @@ function Timeline({
 function Compare({
   clip,
   from,
+  end,
   store,
   item,
   lost,
@@ -576,34 +602,60 @@ function Compare({
 }: {
   clip: Clip
   from: number
+  end: number | null // where the replay holds; null until the camera shot is known
   store: WhatIfStore
   item: WhatIfItem | undefined
   lost: boolean
   onBack(): void
 }) {
   const simulated = useClipUrl(store, item?.view)
+  const both = useRef<HTMLDivElement>(null)
+  const before = useRef<HTMLVideoElement>(null)
+  const after = useRef<HTMLVideoElement>(null)
+
+  /** Starts the two together from the same moment. */
+  const replay = useCallback(() => {
+    for (const [video, at] of [
+      [before.current, from],
+      [after.current, 0],
+    ] as const) {
+      if (!video) continue
+      video.currentTime = at
+      void video.play().catch(() => {}) // taken off the page before it began
+    }
+  }, [from])
+
+  // The replay holds its last frame at the end of its shot. The simulation, once there, restarts both.
+  useEffect(() => {
+    if (end === null) return
+    both.current?.scrollIntoView({ block: 'nearest' })
+    replay()
+    let frame = requestAnimationFrame(function watch() {
+      const video = before.current
+      if (video && !video.paused && video.currentTime >= end) {
+        video.pause()
+        if (!after.current) replay()
+      }
+      frame = requestAnimationFrame(watch)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [end, replay])
+
   return (
     <>
-      <div className="compare">
+      <div className="compare" ref={both}>
         <figure>
           <figcaption className="display">What happened</figcaption>
           <div className="media media-video">
             <video
+              ref={before}
               src={clip.url}
-              autoPlay
               muted
               playsInline
+              preload="auto"
               aria-label={`Your clip from ${stamp(from)}`}
               onLoadedData={(event) => {
                 event.currentTarget.currentTime = from
-              }}
-              onTimeUpdate={(event) => {
-                const video = event.currentTarget
-                if (video.currentTime >= from + REPLAY_S) video.currentTime = from
-              }}
-              onEnded={(event) => {
-                event.currentTarget.currentTime = from
-                void event.currentTarget.play()
               }}
             />
           </div>
@@ -612,7 +664,15 @@ function Compare({
           <figcaption className="display">What it could look like</figcaption>
           <div className={`media media-video ${simulated ? '' : 'dim'}`}>
             {simulated && (
-              <video src={simulated} autoPlay loop muted playsInline aria-label="Simulated clip" />
+              <video
+                ref={after}
+                src={simulated}
+                muted
+                playsInline
+                aria-label="Simulated clip"
+                onLoadedData={replay}
+                onEnded={replay}
+              />
             )}
           </div>
         </figure>

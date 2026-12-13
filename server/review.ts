@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import type Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { z } from 'zod'
-import { MAX_REVIEWS, PROMPT_VERSION } from '../shared/config'
+import { MAX_REVIEWS, PROMPT_VERSION, REVIEW_FPS } from '../shared/config'
 import { ReviewMoment, type ReviewRequest, ReviewView } from '../shared/contracts'
 import { badRequest, HttpError } from './errors'
 import { cacheKey, writeAtomic } from './files'
@@ -14,7 +14,7 @@ import { cleanText, REVIEW_SYSTEM } from './prompts'
 
 // Looser than ReviewView: one bad moment is dropped below instead of failing the whole review.
 const Answer = ReviewView.omit({ cached: true }).extend({
-  moments: z.array(ReviewMoment.extend({ frame: z.int(), whatIf: z.string() })),
+  moments: z.array(ReviewMoment.extend({ frame: z.int(), start: z.int(), whatIf: z.string() })),
 })
 
 /** `note` adds facts about the frames after the frame count. null = refused or unreadable. */
@@ -50,7 +50,9 @@ export async function callReview(client: Anthropic, request: ReviewRequest, note
 function checked(answer: z.infer<typeof Answer>, frameCount: number): ReviewView {
   const moments = answer.moments.flatMap((moment) => {
     const whatIf = cleanText(moment.whatIf)
-    return whatIf && moment.frame >= 0 && moment.frame < frameCount ? [{ ...moment, whatIf }] : []
+    // A simulation starts at its mistake or up to a second before it.
+    const start = Math.min(moment.frame, Math.max(0, moment.frame - REVIEW_FPS, moment.start))
+    return whatIf && moment.frame >= 0 && moment.frame < frameCount ? [{ ...moment, start, whatIf }] : []
   })
   return { ...answer, moments: answer.sure ? moments.slice(0, 3) : [], cached: false }
 }

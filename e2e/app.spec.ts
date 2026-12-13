@@ -153,9 +153,11 @@ test('the film room simulates from a frame, remembers it, and owns up when revie
 }) => {
   const dir = mkdtempSync(join(tmpdir(), 'cornerman-e2e-'))
   const clip = join(dir, 'two-tone.mp4')
+  // Two seconds of one camera shot, then a cut to another.
   await ffmpeg([
-    ...['-f', 'lavfi', '-i', 'color=c=red:s=320x360:d=4', '-f', 'lavfi', '-i', 'color=c=blue:s=320x360:d=4'],
-    ...['-filter_complex', 'hstack', '-pix_fmt', 'yuv420p', clip],
+    ...['-f', 'lavfi', '-i', 'color=c=red:s=320x360:d=2', '-f', 'lavfi', '-i', 'color=c=blue:s=320x360:d=2'],
+    ...['-f', 'lavfi', '-i', 'color=c=green:s=640x360:d=2'],
+    ...['-filter_complex', '[0][1]hstack[a];[a][2]concat', '-pix_fmt', 'yuv420p', clip],
   ])
   try {
     await reactor({ delayMs: 500 })
@@ -169,7 +171,13 @@ test('the film room simulates from a frame, remembers it, and owns up when revie
 
     await simulate()
     await expect(page.getByLabel('Simulated clip')).toBeVisible({ timeout: 20_000 })
-    await expect(page.getByLabel(/Your clip from/)).toBeVisible()
+    // The replay never crosses the cut: it holds there, and starts again with the simulation.
+    const replay = page.getByLabel(/Your clip from/)
+    const playing = () => replay.evaluate((v: HTMLVideoElement) => ({ paused: v.paused, at: v.currentTime }))
+    await expect.poll(async () => (await playing()).paused, { timeout: 10_000 }).toBe(true)
+    expect((await playing()).at).toBeGreaterThan(1.5)
+    expect((await playing()).at).toBeLessThan(2)
+    await expect.poll(async () => (await playing()).at, { timeout: 10_000 }).toBeLessThan(1)
     await expect(page.getByText(/Simulated by FastPAN2 in \d+ s/)).toBeVisible()
 
     await reactor(null)
