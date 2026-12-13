@@ -185,3 +185,37 @@ test('the film room simulates from a frame, remembers it, and owns up when revie
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('the camera starts a round, fills its window mirrored, and still runs after the corner', async ({
+  page,
+}) => {
+  await open(page, { on: true, counter: false })
+  const outside: string[] = []
+  page.on('request', (request) => {
+    const url = request.url()
+    if (url.startsWith('http') && !url.startsWith('http://127.0.0.1')) outside.push(url)
+  })
+  await page.getByRole('button', { name: 'Fight with camera' }).click()
+
+  // Calibration on the still boxer starts round 1.
+  const camera = page.locator('.cam video')
+  await expect(camera).toBeVisible({ timeout: 30_000 })
+  const preview = await camera.evaluate((video) => {
+    const own = video.getBoundingClientRect()
+    const frame = video.closest('.media')?.getBoundingClientRect()
+    return {
+      spill: frame ? Math.abs(own.width - frame.width) + Math.abs(own.height - frame.height) : -1,
+      scale: getComputedStyle(video).scale,
+      videos: video.closest('.media')?.querySelectorAll('video').length,
+    }
+  })
+  expect(preview.spill).toBeLessThanOrEqual(8) // the border
+  expect(preview.scale).toBe('-1 1')
+  expect(preview.videos).toBe(1)
+
+  await page.getByRole('button', { name: 'Start round 2' }).click({ timeout: 90_000 })
+  const time = () => camera.evaluate((video: HTMLVideoElement) => video.currentTime)
+  const before = await time()
+  await expect.poll(time, { timeout: 5000 }).toBeGreaterThan(before + 1)
+  expect(outside).toEqual([])
+})

@@ -180,7 +180,8 @@ ol {
   background: var(--ink-3);
   overflow: hidden;
 }
-.media > video,
+/* Videos made outside React arrive inside a wrapper, so this one is not a child selector. */
+.media video,
 .media > img,
 .media > canvas,
 .media .host {
@@ -204,7 +205,7 @@ ol {
   inset: 0;
   background: rgb(11 11 13 / 55%);
 }
-.mirrored > video {
+.mirrored video {
   scale: -1 1;
 }
 

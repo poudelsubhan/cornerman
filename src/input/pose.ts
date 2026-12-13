@@ -90,10 +90,14 @@ export function createPose(
   }
 
   return {
-    /** Starting again only changes who is told about moves. */
+    /** Starting again changes who is told about moves, and wakes the picture. */
     start(callback) {
       on = callback
-      if (session) return
+      if (session) {
+        // The browser pauses a video that leaves the page, as this one does during the corner.
+        if (video.srcObject && video.paused) void video.play().catch(() => {})
+        return
+      }
       const current = { stopped: false }
       session = current
       report('loading')
