@@ -11,10 +11,13 @@ import { cacheKey, writeAtomic } from './files'
 import type { Judge } from './judge'
 import { fightWhatIf, filmWhatIf } from './prompts'
 import { type Output, type Reactor, ReactorError } from './reactor'
+import { testedMove } from './testedMoves'
 
 const Stored = WhatIfView.omit({ elapsedMs: true, cached: true }).extend({
   key: z.string(),
   generationId: z.string().nullable(),
+  /** What Reactor was in the end asked to show; kept to explain a result and to repeat a good one. */
+  caption: z.string().optional(),
   createdAt: z.number(),
   finishedAt: z.number().nullable(),
 })
@@ -61,7 +64,8 @@ export function createWhatIfs(o: {
   }
 
   async function deliver(r: Stored, output: Promise<Output>) {
-    const { video } = await output
+    const { video, caption } = await output
+    r.caption = caption
     writeAtomic(file(r, 'output.mp4'), video)
     r.status = 'judging'
     save(r)
@@ -131,11 +135,16 @@ export function createWhatIfs(o: {
       records.set(record.id, record)
 
       if (!full) {
+        const tested = source.kind === 'attack' ? testedMove(source.attack, text) : undefined
         const output = reactor.generate(
           {
-            prompt: source.kind === 'attack' ? fightWhatIf(source.attack, text) : filmWhatIf(text),
-            promptMode: 'rewrite',
-            seed,
+            ...(tested
+              ? { prompt: tested.caption, promptMode: 'raw', seed: tested.seed }
+              : {
+                  prompt: source.kind === 'attack' ? fightWhatIf(source.attack, text) : filmWhatIf(text),
+                  promptMode: 'rewrite',
+                  seed,
+                }),
             startingFrame: frame,
           },
           {

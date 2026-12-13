@@ -9,6 +9,7 @@ import { createApp } from './app'
 import { startFakeReactor } from './fakeReactor'
 import { ffmpeg } from './ffmpeg'
 import { createReactor } from './reactor'
+import { TESTED_MOVES } from './testedMoves'
 
 const root = mkdtempSync(join(tmpdir(), 'cornerman-app-'))
 const library = join(root, 'library')
@@ -135,6 +136,28 @@ describe('what-ifs', () => {
     const again = await offline.post('/api/what-ifs', { ...ask, text: 'i slip and COUNTER' })
     expect(again).toMatchObject({ status: 200, body: { cached: true, status: 'ready' } })
     expect((await offline.post('/api/what-ifs', { ...ask, seed: 2 })).status).toBe(503)
+  })
+
+  it('sends a suggested move with the caption it passed with, still as a new clip', async () => {
+    const fake = await fakeReactor()
+    const app = await start({ reactor: client(fake.url) })
+    const move = TESTED_MOVES[0]
+    if (!move) throw new Error('no tested moves')
+
+    await app.settled(
+      (
+        await app.post('/api/what-ifs', {
+          ...ask,
+          source: { kind: 'attack', attack: move.attack },
+          text: move.text,
+        })
+      ).body.id,
+    )
+    expect(fake.stats.inputs[0]).toMatchObject({
+      prompt: move.caption,
+      prompt_mode: 'raw',
+      seed: move.seed,
+    })
   })
 
   it('makes one clip for a double submit, and none past the limit', async () => {

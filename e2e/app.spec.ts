@@ -122,7 +122,7 @@ test('a simulated move becomes the players move; Reactor trouble never holds up 
 
   await reactor({ delayMs: 3000 })
   await page.getByRole('radio', { name: 'Jab' }).check()
-  await page.getByRole('button', { name: /I lean back/ }).click()
+  await page.getByRole('button', { name: /over his jab/ }).click()
   await expect(page.getByText('Hard to tell. Did it work?')).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Yes' }).click()
   const use = page.getByRole('button', { name: 'Use this in round 2' })

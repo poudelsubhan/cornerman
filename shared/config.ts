@@ -25,4 +25,4 @@ export const MAX_REVIEWS = 30
 
 export const REVIEW_FPS = 8
 export const REVIEW_MAX_SECONDS = 12
-export const PROMPT_VERSION = 1
+export const PROMPT_VERSION = 2

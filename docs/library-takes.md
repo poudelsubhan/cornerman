@@ -21,15 +21,18 @@ Takes are in `probe-out/takes/<clip>/<seed>/` (not committed). `npm run library 
 
 ## Corner suggestions
 
-Each cross and hook suggestion was run once in `rewrite` mode from its punch frame (seed 2). Kept when the punch in the text is visibly thrown with that hand; footwork often does not show.
+Reactor's rewriter writes a new caption on every call, so the same words and seed can give a different clip. A suggestion that passes is therefore saved with its caption and seed (`server/testedMoves.json`) and sent in `raw` mode, which repeated the passing clip exactly. It is still generated live.
 
-| Suggestion | Kept | Seen |
+A suggestion is offered only if the game's judge called it `worked` when run through the server.
+
+| Suggestion | Offered | Seen |
 |---|---|---|
+| Jab: right hand over his jab | yes | Right lands on his face. Replaces "lean back, straight right": the lean never showed. |
 | Cross: roll under, left hook | yes | Left hook lands. The roll barely shows. |
-| Cross: step back, jab | yes | Steps back, left arm extends. |
+| Cross: step back, jab | no | The left arm extends but never lands. |
 | Cross: block left, right hand | yes | Both gloves up, then a right. |
-| Hook: step inside, uppercut | no | The punch does not come up from below. |
 | Hook: step back, straight right | yes | Right lands. The step back barely shows. |
+| Hook: step inside, uppercut | no | The punch does not come up from below. |
 | Hook: block right, left hook | no | The right hand punches. |
 
 What worked:
