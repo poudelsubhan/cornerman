@@ -26,7 +26,6 @@ export function Corner({
   nextRound,
   hits,
   library,
-  libraryBase,
   store,
   items,
   chosenKey,
@@ -36,7 +35,6 @@ export function Corner({
   nextRound: Round
   hits: HitRecord[]
   library: FighterLibrary
-  libraryBase: string
   store: WhatIfStore
   items: WhatIfItem[]
   chosenKey: string | null
@@ -95,7 +93,7 @@ export function Corner({
       key={item.key}
       item={item}
       store={store}
-      poster={item.view.attack ? `${libraryBase}/${library.attacks[item.view.attack].frame}` : undefined}
+      poster={item.view.attack ? library.attacks[item.view.attack].frame : undefined}
       round={nextRound}
       chosen={chosenKey === item.key}
       onChoose={() => onChoose(chosenKey === item.key ? null : item.key)}
@@ -142,10 +140,7 @@ export function Corner({
             ))}
           </fieldset>
           <div className="media media-video frame">
-            <img
-              src={`${libraryBase}/${library.attacks[punch].frame}`}
-              alt={`His ${PUNCH[punch].word}, as it lands`}
-            />
+            <img src={library.attacks[punch].frame} alt={`His ${PUNCH[punch].word}, as it lands`} />
           </div>
           <p className="coach">
             {coachLine(punch, roundHits.filter((hit) => hit.attack === punch).length, roundHits.length > 0)}

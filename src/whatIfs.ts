@@ -186,3 +186,21 @@ export function useClipUrl(store: WhatIfStore, view: WhatIfView | undefined): st
   }, [id, store])
   return url
 }
+
+/**
+ * The player's move for a round: the one chosen in the corner, or else the first of that corner's
+ * to turn out to work, even if that happens after the round has started.
+ */
+export function pickMove(
+  items: WhatIfItem[],
+  chosen: string | null,
+  cornerKeys: string[],
+): WhatIfItem | undefined {
+  const usable = (item: WhatIfItem) => item.view.outcome === 'worked' && item.view.attack !== null
+  return (
+    items.find((item) => item.key === chosen && usable(item)) ??
+    items
+      .filter((item) => cornerKeys.includes(item.key) && usable(item))
+      .sort((a, b) => (a.workedAt ?? 0) - (b.workedAt ?? 0))[0]
+  )
+}

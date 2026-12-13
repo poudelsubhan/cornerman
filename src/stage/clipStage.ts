@@ -70,7 +70,7 @@ export class ClipStage {
     this.wanted = this.wanted.filter((w) => w !== id)
     const number = ++this.cutNumber
     this.pending = slot
-    void this.show(slot, id, o, number)
+    void this.show(slot, id, o, number, performance.now())
   }
 
   onMark(callback: (mark: Mark) => void) {
@@ -133,7 +133,13 @@ export class ClipStage {
     return slot
   }
 
-  private async show(slot: Slot, id: ClipId, o: { rate: number; fadeMs: number }, number: number) {
+  private async show(
+    slot: Slot,
+    id: ClipId,
+    o: { rate: number; fadeMs: number },
+    number: number,
+    asked: number,
+  ) {
     await slot.ready
     const { startAt } = this.entry(id)
     if (Math.abs(slot.video.currentTime - startAt) > 0.01) {
@@ -154,6 +160,8 @@ export class ClipStage {
     if (number !== this.cutNumber) return
 
     this.reveal(slot, o.fadeMs)
+    // How long the old picture stayed up; the end-to-end test holds this under 100 ms.
+    performance.measure(`cut:${id}`, { start: asked })
     this.watch(slot, id, o.rate, number)
   }
 

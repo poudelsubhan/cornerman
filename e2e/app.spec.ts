@@ -1,0 +1,176 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, type Page, test } from '@playwright/test'
+import { startFakeReactor } from '../server/fakeReactor'
+import { ffmpeg } from '../server/ffmpeg'
+
+let fake: Awaited<ReturnType<typeof startFakeReactor>> | null = null
+
+/** Swaps the fake Reactor for one that behaves differently; null switches Reactor off. */
+async function reactor(behaviour: Omit<Parameters<typeof startFakeReactor>[0], 'port'> | null) {
+  await fake?.close()
+  fake = behaviour && (await startFakeReactor({ port: 8790, ...behaviour }))
+}
+test.afterEach(() => reactor(null))
+
+interface Defence {
+  on: boolean
+  counter: boolean
+}
+declare global {
+  interface Window {
+    defence: Defence
+    blanks: number
+  }
+}
+
+/**
+ * Plays the keyboard from inside the page: answers each punch correctly (leaving every fifth to
+ * land), counters after it, and counts any moment with no picture on the stage.
+ */
+async function open(page: Page, defence: Defence) {
+  await page.addInitScript((initial) => {
+    window.defence = initial
+    window.blanks = 0
+    const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    const answer: Record<string, string> = { jab: 'ArrowRight', cross: 'ArrowLeft', hook: 'ArrowDown' }
+    let punches = 0
+    new PerformanceObserver((list) => {
+      for (const { name } of list.getEntries()) {
+        const [, kind, attack = ''] = name.match(/^cut:(tell|dodge)-(\w+)$/) ?? []
+        if (kind === 'tell') {
+          const skip = ++punches % 5 === 0
+          setTimeout(() => window.defence.on && !skip && press(answer[attack] ?? ''), 1400)
+        }
+        if (kind === 'dodge') setTimeout(() => window.defence.counter && press(' '), 500)
+      }
+    }).observe({ type: 'measure' })
+    const watch = () => {
+      const videos = [...document.querySelectorAll<HTMLVideoElement>('.stage .host video')]
+      const seen = videos.some((v) => v.style.opacity === '1' && v.readyState >= 2)
+      if (document.querySelector('.stage .hud') && !document.querySelector('.banner') && !seen)
+        window.blanks++
+      requestAnimationFrame(watch)
+    }
+    requestAnimationFrame(watch)
+  }, defence)
+  await page.goto('/?fixture&seed=7')
+  await expect(page.getByRole('button', { name: 'Fight with keyboard' })).toBeEnabled()
+}
+
+const branchTimes = (page: Page) =>
+  page.evaluate(() =>
+    performance
+      .getEntriesByType('measure')
+      .filter((entry) => /^cut:(hit|dodge|counter|whatif)/.test(entry.name))
+      .map((entry) => entry.duration),
+  )
+
+const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { name })
+
+test('a whole bout by keyboard, with no network, and no waiting between clips', async ({ page }) => {
+  await open(page, { on: true, counter: true })
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().startsWith('http')) requests.push(request.url())
+  })
+  await page.context().setOffline(true)
+  await page.getByRole('button', { name: 'Fight with keyboard' }).click()
+
+  const result = heading(page, /Knockout|You won on points|You lost on points|He stopped you|Draw/)
+  const nextRound = page.getByRole('button', { name: /Start round/ })
+  for (let round = 1; round <= 3; round++) {
+    await expect(result.or(nextRound)).toBeVisible({ timeout: 90_000 })
+    if (await result.isVisible()) break
+    await nextRound.click()
+  }
+  await expect(result).toBeVisible()
+
+  expect(requests).toEqual([])
+  const times = await branchTimes(page)
+  console.log(`${times.length} branches, slowest ${Math.round(Math.max(...times))} ms`)
+  expect(times.length).toBeGreaterThanOrEqual(20)
+  expect(Math.max(...times)).toBeLessThanOrEqual(100)
+  expect(await page.evaluate(() => window.blanks)).toBe(0)
+})
+
+test('a simulated move becomes the players move; Reactor trouble never holds up a round', async ({
+  page,
+}) => {
+  await reactor({ delayMs: 0, fail: 'failed' })
+  await open(page, { on: true, counter: false })
+  await page.getByRole('button', { name: 'Fight with keyboard' }).click()
+  await expect(heading(page, /Corner/)).toBeVisible({ timeout: 90_000 })
+  const whatIf = page.getByLabel('What if I…')
+  const simulate = page.getByRole('button', { name: 'Simulate' })
+
+  await whatIf.fill('I spin away from it')
+  await simulate.click()
+  await expect(page.getByText("That simulation didn't finish. Try again.")).toBeVisible()
+
+  await reactor({ delayMs: 3000 })
+  await page.getByRole('radio', { name: 'Jab' }).check()
+  await page.getByRole('button', { name: /I lean back/ }).click()
+  await expect(page.getByText('Hard to tell. Did it work?')).toBeVisible({ timeout: 20_000 })
+  await page.getByRole('button', { name: 'Yes' }).click()
+  const use = page.getByRole('button', { name: 'Use this in round 2' })
+  await use.click()
+  await expect(use).toHaveAttribute('aria-pressed', 'true')
+
+  await reactor({ delayMs: 600_000 })
+  await whatIf.fill('I step off to the side')
+  await simulate.click()
+  await expect(page.getByText("Waiting to start")).toBeVisible() // still unfinished when the round starts
+
+  await page.evaluate(() => {
+    window.defence.on = false
+  })
+  await page.getByRole('button', { name: 'Start round 2' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Hands up for your move' })).toBeVisible({
+    timeout: 60_000,
+  })
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.hp-him .hp-n')).toHaveText('75')
+  await expect(page.getByText('Simulation', { exact: true })).toBeVisible()
+})
+
+test('the film room simulates from a frame, remembers it, and owns up when review fails', async ({
+  page,
+}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cornerman-e2e-'))
+  const clip = join(dir, 'two-tone.mp4')
+  await ffmpeg([
+    ...['-f', 'lavfi', '-i', 'color=c=red:s=320x360:d=4', '-f', 'lavfi', '-i', 'color=c=blue:s=320x360:d=4'],
+    ...['-filter_complex', 'hstack', '-pix_fmt', 'yuv420p', clip],
+  ])
+  try {
+    await reactor({ delayMs: 500 })
+    await open(page, { on: false, counter: false })
+    await page.getByRole('button', { name: 'Film room' }).click()
+    await page.getByLabel('Boxing clip').setInputFiles(clip)
+    const simulate = async () => {
+      await page.getByLabel('What if I…').fill('The boxer in red ducks under it')
+      await page.getByRole('button', { name: 'Simulate' }).click()
+    }
+
+    await simulate()
+    await expect(page.getByLabel('Simulated clip')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByLabel(/Your clip from/)).toBeVisible()
+    await expect(page.getByText(/Simulated by FastPAN2 in \d+ s/)).toBeVisible()
+
+    await reactor(null)
+    await page.getByRole('button', { name: 'Back to clip' }).click()
+    await simulate()
+    await expect(page.getByText('Simulated earlier')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Back to clip' }).click()
+    await page.getByRole('application').click()
+    await page.getByRole('button', { name: 'Review this boxer' }).click()
+    await expect(page.getByText("The review didn't finish.", { exact: false })).toBeVisible({
+      timeout: 30_000,
+    })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})

@@ -72,6 +72,8 @@ export function createDetector(calibration: Calibration) {
   let raisedSince: number | null = null
   let raised = false // the signature has fired and the hands are not down yet
   let punchReadyAt = 0
+  /** The last measurements, for tuning the thresholds with ?pose=debug. */
+  const reading = { dx: 0, dy: 0, wrists: [0, 0] as [number, number] }
 
   function point(points: Landmarks, i: number): { x: number; y: number } | null {
     const raw = points[i]
@@ -99,7 +101,7 @@ export function createDetector(calibration: Calibration) {
     return from ? distance(now, from) / S / ((t - from.t) / 1000) : 0
   }
 
-  return function detect(points: Landmarks, timeMs: number): Action | null {
+  function detect(points: Landmarks, timeMs: number): Action | null {
     if (timeMs - lastTime > POSE.staleMs) {
       smoothed.clear()
       history.clear()
@@ -133,6 +135,7 @@ export function createDetector(calibration: Calibration) {
     // Head moves: once one fires, no other fires until it has come back.
     const dx = (nose.x - calibration.x) / S
     const dy = (nose.y - calibration.y) / S
+    Object.assign(reading, { dx, dy, wrists: speeds })
     if (head === 'duck' && dy < POSE.duckReset) head = null
     else if (head && head !== 'duck' && Math.abs(dx) < POSE.slipReset) head = null
     let moved: HeadMove | null = null
@@ -164,4 +167,6 @@ export function createDetector(calibration: Calibration) {
     }
     return null
   }
+
+  return Object.assign(detect, { reading })
 }

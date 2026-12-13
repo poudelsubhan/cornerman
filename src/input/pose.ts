@@ -20,7 +20,11 @@ async function loadLandmarker() {
   })
 }
 
-export function createPose(video: HTMLVideoElement, onStatus: (status: PoseStatus) => void): PoseSource {
+export function createPose(
+  video: HTMLVideoElement,
+  onStatus: (status: PoseStatus) => void,
+  onReading?: (reading: ReturnType<typeof createDetector>['reading']) => void,
+): PoseSource {
   let on: (action: Action) => void = () => {}
   let detect: ReturnType<typeof createDetector> | null = null
   let collecting: { frames: Landmarks[]; done: (ok: boolean) => void } | null = null
@@ -46,6 +50,7 @@ export function createPose(video: HTMLVideoElement, onStatus: (status: PoseStatu
       return
     }
     const action = detect?.(points, timeMs)
+    if (detect) onReading?.(detect.reading)
     if (action) on(action)
   }
 

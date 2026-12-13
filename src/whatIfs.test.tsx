@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { WhatIfError, type WhatIfRequest, type WhatIfView } from '../shared/contracts'
 import { ERRORS, WhatIfCard } from './components/WhatIfCard'
 import { coachLine } from './screens/Corner'
-import { createWhatIfStore, type WhatIfItem } from './whatIfs'
+import { createWhatIfStore, pickMove, type WhatIfItem } from './whatIfs'
 
 const request: WhatIfRequest = { source: { kind: 'attack', attack: 'jab' }, text: 'duck it', seed: 1 }
 const view = (change: Partial<WhatIfView> = {}): WhatIfView => ({
@@ -106,4 +106,17 @@ it('coaches only from what happened', () => {
   )
   expect(coachLine('hook', 0, true)).toBe('Watch his left elbow, then duck.')
   expect(coachLine('jab', 0, false)).toBe('He never touched you. Invent something new.')
+})
+
+it('uses the chosen move, else the first from the corner to work', () => {
+  const item = (key: string, workedAt: number | null, change: Partial<WhatIfView> = {}): WhatIfItem => ({
+    key,
+    request,
+    view: view({ status: 'ready', outcome: workedAt ? 'worked' : 'failed', ...change }),
+    workedAt,
+  })
+  const items = [item('a', 2), item('b', 1), item('c', null), item('film', 3, { attack: null })]
+  expect(pickMove(items, null, ['a', 'b', 'c'])?.key).toBe('b')
+  expect(pickMove(items, 'a', ['a', 'b'])?.key).toBe('a')
+  expect(pickMove(items, null, ['c', 'film'])).toBeUndefined()
 })

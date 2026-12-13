@@ -34,6 +34,8 @@ export function Title({
   const heading = useFocus<HTMLHeadingElement>()
   const first = useFocus<HTMLButtonElement>(ready && step === 'menu')
   const attempt = useRef(0)
+  const go = useRef(onFight)
+  go.current = onFight
 
   useEffect(() => {
     if (ready && step === 'menu') arena.stage.cut('guard', { rate: 1, fadeMs: 150 })
@@ -52,9 +54,9 @@ export function Title({
 
   useEffect(() => {
     if (step !== 'ready') return
-    const timer = setTimeout(() => onFight('camera'), 1000)
+    const timer = setTimeout(() => go.current('camera'), 1000)
     return () => clearTimeout(timer)
-  }, [step, onFight])
+  }, [step])
 
   const fight = (input: 'camera' | 'keyboard') => {
     attempt.current++
