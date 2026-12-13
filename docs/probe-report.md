@@ -14,11 +14,11 @@
 What the passes depend on:
 - A punch must be told as what visibly changes (the arm extends, the glove grows to fill the frame), with a `contained_actions` row.
 - Name screen sides only ("the glove on the right side of the frame"). Adding his left and right loaded the wrong arm.
-- The jab's wind-up is a small dip, much weaker than the cross's. The alternative is the cross mirrored with `hflip`.
+- The jab's wind-up is a small dip, much weaker than the cross's. The user chose the cross mirrored with `hflip` for the jab.
 
 P4 consequence (fixed in the plan): offer only suggestion chips that passed, and give typed moves the hint "Short, physical moves work best". Only the jab chips were tested.
 
-Balance before and after: not yet read from the dashboard.
+Balance: $205 credit before, $204.94 after 12 clips (read by the user), about $0.005 a clip. The dashboard may lag.
 
 Clips used: 12 of 14. Median accepted → downloaded: 12.55 s.
 

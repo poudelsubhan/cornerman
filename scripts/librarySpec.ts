@@ -97,9 +97,9 @@ export const LIBRARY_SPEC: Record<LibraryClipId, { startsFrom: StartingPoint; ev
   'tell-hook': {
     startsFrom: 'guard',
     events: tell(
-      'He sinks and lifts his left elbow out wide on the right side of the frame, and holds it there.',
+      'He sinks and lifts the elbow on the right side of the frame out wide, and holds it there.',
       'He swings that yellow glove in a wide arc from the right into the camera. The glove rushes forward and grows huge until it fills the middle of the frame.',
-      'throws a wide left hook into the camera.',
+      'swings the glove on the right side of the frame in a wide hook into the camera.',
       'He pulls the arm back, the glove shrinking away from the camera, and returns to guard.',
     ),
   },

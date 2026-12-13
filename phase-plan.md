@@ -445,6 +445,11 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
   | `win` | `guard.png` | 0–1 A red glove lands on his jaw. 1–3 His legs give and he drops to the canvas. 3–5 The view looks down at him sitting on the canvas. |
   | `lose` | `guard.png` | 0–0.6 A yellow glove fills the frame. 0.6–2.5 The view falls backward. 2.5–5 It looks straight up at the arena light. |
 
+  **Changes from the probe (2026-12-13); these replace the table where they differ.**
+  - Event text for `tell-*`: use `scripts/librarySpec.ts`, not the table. It names screen sides and spells out what visibly changes.
+  - The jab is the cross mirrored. Never generate `tell-jab`, `hit-jab`, `dodge-jab` or `counter-jab`: make each from the chosen take of its `-cross` clip with `-vf hflip` in the final encode, make `frames/jab.png` the mirror of `frames/cross.png`, and copy the cross marks. 12 clips are generated, 4 mirrored. `fighter.json` still lists all 16.
+  - First take already paid for: `tell-cross` is `probe-out/takes/tell-cross/2` (seed 1 there used rejected wording). No P3 clip is reused.
+
   **Accept a take** when, on its contact sheet: it is the same man, trunks and glove colours throughout; the correct arm or glove moves; the described result happens; there are no extra limbs, gloves or text. If not, try another seed, up to 3 per clip in `raw`, then 1 in `rewrite` with the event text as a plain prompt. **Hard stop at 40 clips in total**; then report to the user.
 
   **Marks** are read from a 24 fps sheet and written to `fighter.json`:
@@ -630,6 +635,7 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
 - Spending: the user has $205 in FastPAN2 credits for the event. The clip ceilings below still apply. Claude calls are billed separately (about $7 at the ceilings).
 - GitHub: private repo `poudelsubhan/cornerman`, approved with the plan
 - Fighter look (1A P1): approved by the user, 2026-12-13 (seed 3 at 1.0 s, `public/library/frames/guard.png`)
+- Jab (1A P2): the cross mirrored, approved by the user, 2026-12-13
 - Screens (1E): pending
 
 ## Progress
@@ -641,12 +647,13 @@ As of 2026-12-13:
 | 0A | Done. CI green. |
 | 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip. |
 | 1B, 1C, 1D | Done, unit tests pass. The stage, sound and webcam code have not run in a browser yet (3A). Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
-| 1E | Not started (Opus). |
+| 1E | In progress (Opus). |
 
 Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key):
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
-- Name screen sides only. `tell-cross` passed on seed 2, `tell-jab` on seed 3. The jab's wind-up is weak; the user has yet to choose between it and the cross mirrored with `hflip` (`probe-out/takes/tell-jab/mirror`).
-- P4 failed: apply its consequence in 2B and 2D.
+- Name screen sides only. `tell-cross` passed on seed 2, `tell-jab` on seed 3. The generated jab's wind-up was weak, so the jab is the cross mirrored (2A).
+- P4 failed: typed moves carry the hint "Short, physical moves work best" (2D), and only chips that passed are offered. Jab: only "I lean back so it falls short, then throw a straight right". Cross and hook chips are untested: once 2A has their frames, run each of the six once in `rewrite` mode (counted in the library ceiling) and keep those that clearly show the move; `SUGGESTIONS` becomes `Record<AttackId, string[]>`.
+- Cost: the dashboard showed $204.94 after 12 clips, about $0.005 a clip if the starting balance was $205. Well under the $1.50 limit.
 
 Decisions made while building:
 - The "seven documented keys" are PAN2's, from `inference/pan-prompt-rewriter/system_prompt.md` in `ifm-ai/PAN2`: `video_style`, `lighting`, `perspective_view`, `subjects_lifecycle`, `init_frame_visual_description`, `events`, `quality`. Hit, dodge, win and lose events carry matching camera tags instead of `static`.
