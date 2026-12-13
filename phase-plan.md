@@ -639,13 +639,14 @@ As of 2026-12-13:
 | Task | State |
 |---|---|
 | 0A | Done. CI green. |
-| 1A | Code done. Probe: **P1 passed; P2 stopped on the jab, waiting for the user** (7 of 14 clips). P5 and P6 need the sparring clip. |
+| 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip. |
 | 1B, 1C, 1D | Done, unit tests pass. The stage, sound and webcam code have not run in a browser yet (3A). Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
 | 1E | Not started (Opus). |
 
 Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key):
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
-- Retried, `tell-cross` passes (seed 2). `tell-jab` winds up with the wrong arm (seed 2) and has no retry left. Proposed: the jab is the cross mirrored with `hflip` (`tell`, `hit`, `dodge`, `counter`).
+- Name screen sides only. `tell-cross` passed on seed 2, `tell-jab` on seed 3. The jab's wind-up is weak; the user has yet to choose between it and the cross mirrored with `hflip` (`probe-out/takes/tell-jab/mirror`).
+- P4 failed: apply its consequence in 2B and 2D.
 
 Decisions made while building:
 - The "seven documented keys" are PAN2's, from `inference/pan-prompt-rewriter/system_prompt.md` in `ifm-ai/PAN2`: `video_style`, `lighting`, `perspective_view`, `subjects_lifecycle`, `init_frame_visual_description`, `events`, `quality`. Hit, dodge, win and lose events carry matching camera tags instead of `static`.

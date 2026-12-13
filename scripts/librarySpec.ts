@@ -22,9 +22,15 @@ const INITIAL_FRAME: Record<StartingPoint, string> = {
 }
 
 /** A punch at the camera has to be told as what visibly changes, or the model only raises the glove. */
-const tell = (loadUp: string, punch: string, action: string, back: string): CaptionEvent[] => [
+const tell = (
+  loadUp: string,
+  punch: string,
+  action: string,
+  back: string,
+  loadAction?: string,
+): CaptionEvent[] => [
   { from: 0, to: 1.2, text: 'He bounces in guard.' },
-  { from: 1.2, to: 2.2, text: loadUp },
+  { from: 1.2, to: 2.2, text: loadUp, ...(loadAction && { action: loadAction }) },
   { from: 2.2, to: 3, text: punch, action },
   { from: 3, to: 5, text: back },
 ]
@@ -68,13 +74,15 @@ export const LIBRARY_SPEC: Record<LibraryClipId, { startsFrom: StartingPoint; ev
       { from: 2, to: 5, text: 'He nods once and settles into his guard.' },
     ],
   },
+  // Screen sides only: naming his left and right as well made the model load the wrong arm.
   'tell-jab': {
     startsFrom: 'guard',
     events: tell(
-      'He dips his left shoulder and draws the yellow glove on the right side of the frame back to his cheek, and holds it there.',
-      'He extends that arm fully and drives the yellow glove straight into the camera. The glove rushes forward and grows huge until it fills the middle of the frame.',
-      'punches the camera with a fully extended straight left jab.',
+      'Only the glove on the right side of the frame moves. He pulls it out wide to the right, away from his face at shoulder height, and holds it there. The glove on the left side of the frame stays pressed still against his chin.',
+      'From out wide on the right side of the frame, that same glove drives straight into the camera. It rushes forward and grows huge until it fills the middle of the frame. The glove on the left side of the frame never leaves his chin.',
+      'punches the camera with the glove on the right side of the frame, that arm fully extended.',
       'He pulls the arm back, the glove shrinking away from the camera, and returns to guard.',
+      'draws the glove on the right side of the frame out wide to the right, keeping the other glove against his chin.',
     ),
   },
   'tell-cross': {
