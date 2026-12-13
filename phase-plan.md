@@ -632,6 +632,24 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
 - Fighter look (1A P1): pending
 - Screens (1E): pending
 
+## Progress
+
+As of 2026-12-13:
+
+| Task | State |
+|---|---|
+| 0A | Done. CI green. |
+| 1A | Code done and tested against the fake. **The probe has not run**: `REACTOR_API_KEY` is empty. P5 and P6 also need the sparring clip, P6 an Anthropic key. |
+| 1B, 1C, 1D | Done, unit tests pass. The stage, sound and webcam code have not run in a browser yet (3A). Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
+| 1E | Not started (Opus). |
+
+Decisions made while building:
+- The "seven documented keys" are PAN2's, from `inference/pan-prompt-rewriter/system_prompt.md` in `ifm-ai/PAN2`: `video_style`, `lighting`, `perspective_view`, `subjects_lifecycle`, `init_frame_visual_description`, `events`, `quality`. Hit, dodge, win and lose events carry matching camera tags instead of `static`.
+- `reactor/fast-pan2` is in neither Reactor's public docs nor `api.reactor.inc/pricing`. The first probe call shows whether the key can use it, and `result.json`'s real shape (the client searches it for `clip_generated`).
+- Added to the 1A interface: `Output.resultJson`, a `now` option on `createReactor`. Added files: `server/ffmpeg.ts`, `scripts/takes.ts` (never remakes a paid take), `scripts/librarySpec.ts` (2A extends it), `server/review.ts` (the Claude call only; 2B adds the route and checks), `src/suggestions.ts`.
+- A counter needs one wrist fast and the other slow, so raising both hands is not a punch.
+- A signature is locked in when pressed, so a late replacement cannot change the clip mid-punch.
+
 ## Notes for the executing agent
 
 - **Left and right.** The opponent faces the viewer, so his left hand is on screen-right. The raw camera image is not mirrored, so the player's right is image-left. The picture shown to the player is mirrored by CSS only. Never flip the landmarks.
