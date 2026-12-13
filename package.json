@@ -1,0 +1,42 @@
+{
+  "name": "cornerman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build",
+    "start": "tsx --env-file=.env server/index.ts",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "vendor": "node scripts/vendor.mjs",
+    "postinstall": "node scripts/vendor.mjs",
+    "probe": "tsx --env-file-if-exists=.env scripts/probe.ts",
+    "library": "tsx --env-file-if-exists=.env scripts/library.ts",
+    "sheet": "tsx --env-file-if-exists=.env scripts/sheet.ts",
+    "fixture": "tsx --env-file-if-exists=.env scripts/fixture.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.20.0",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@hono/node-server": "2.1.11",
+    "@mediapipe/tasks-vision": "1.4.0",
+    "hono": "5.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}
