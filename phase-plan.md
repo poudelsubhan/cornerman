@@ -24,7 +24,7 @@ A web app that runs on one laptop at `http://127.0.0.1:8787` with three parts:
 - **AC4** In the corner, up to three simulations run at once from the exact hit frame. Each shows its state, real elapsed time and outcome.
 - **AC5** A move that worked can be used in the next round against the punch it was made for, plays its own simulated clip and does 25 damage. A move that did not work cannot be used.
 - **AC6** A slow, failed or refused simulation never blocks the bout. The next round always starts.
-- **AC7** In the film room, the user loads a clip, marks one boxer, gets up to three moments tied to real frames, and can simulate each correction from that frame beside the real footage. The user can also pick any frame and type their own what-if without the review.
+- **AC7** In the film room, the user loads a clip, marks one boxer, gets up to three moments tied to real frames, and can simulate each correction from just before that moment (at most 1 s, in the same camera shot) beside the real footage. The user can also pick any frame and type their own what-if without the review.
 - **AC8** No API key reaches the browser. The server listens only on 127.0.0.1. Paid calls stop at the limits in `shared/config.ts`.
 - **AC9** Every simulated clip is labelled as a simulation, and every review as AI feedback from still frames. When Claude cannot tell whether a move worked, the player decides.
 - **AC10** A what-if or review already done once comes back from disk with no network, labelled as done earlier.

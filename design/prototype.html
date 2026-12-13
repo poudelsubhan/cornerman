@@ -667,7 +667,7 @@ const STATES = [
   S('Film room', 'film-lost', '4 Lost the boxer', () => film({ step: 4, ring: true, outcome: 'lost' }), 'sure: false.'),
   S('Film room', 'film-failed', '4 Review failed', () => film({ step: 4, ring: true, outcome: 'failed' }), '503 or network failure. The what-if box below still works.'),
   S('Film room', 'film-limit', '4 Review limit (proposed words)', () => film({ step: 4, ring: true, outcome: 'limit' }), 'PROPOSED: the plan gives no sentence for MAX_REVIEWS reached.'),
-  S('Film room', 'film-compare-running', '5 Show me: simulating', () => film({ step: 5, outcome: 'moments', open: 1, sim: 'running' }), 'The real clip replays 5 s from the moment\'s frame beside the simulation. The open moment is outlined and its marker ringed.'),
+  S('Film room', 'film-compare-running', '5 Show me: simulating', () => film({ step: 5, outcome: 'moments', open: 1, sim: 'running' }), 'The two videos take the full width, with the review below. The real clip replays from just before the moment, never past a camera cut, and restarts with the simulation. The open moment is outlined and its marker ringed.'),
   S('Film room', 'film-compare-ready', '5 Show me: ready', () => film({ step: 5, outcome: 'moments', open: 1, sim: 'ready' })),
   S('Film room', 'film-typed', '5 Own what-if, no review', () => film({ step: 5, typed: true, sim: 'running' }), 'Any paused frame plus a typed move, without a review (AC7).'),
 ]

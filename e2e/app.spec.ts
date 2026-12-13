@@ -176,7 +176,7 @@ test('the film room simulates from a frame, remembers it, and owns up when revie
     const playing = () => replay.evaluate((v: HTMLVideoElement) => ({ paused: v.paused, at: v.currentTime }))
     await expect.poll(async () => (await playing()).paused, { timeout: 10_000 }).toBe(true)
     expect((await playing()).at).toBeGreaterThan(1.5)
-    expect((await playing()).at).toBeLessThan(2)
+    expect((await playing()).at).toBeLessThanOrEqual(1.876) // the last time the first shot was seen
     await expect.poll(async () => (await playing()).at, { timeout: 10_000 }).toBeLessThan(1)
     await expect(page.getByText(/Simulated by FastPAN2 in \d+ s/)).toBeVisible()
 
@@ -191,6 +191,62 @@ test('the film room simulates from a frame, remembers it, and owns up when revie
     await expect(page.getByText("The review didn't finish.", { exact: false })).toBeVisible({
       timeout: 30_000,
     })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('a review point simulates from before its mistake, and only the newest one is paid for', async ({
+  page,
+}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'cornerman-e2e-'))
+  const clip = join(dir, 'one-shot.mp4')
+  await ffmpeg(['-f', 'lavfi', '-i', 'color=c=red:s=640x360:d=4', '-pix_fmt', 'yuv420p', clip])
+  // A review without Claude: mistakes at 2 s and 3 s, to be simulated from 1.5 s and 2 s.
+  const point = (frame: number, start: number, whatIf: string) => ({
+    ...{ frame, start, whatIf },
+    ...{ kind: 'guard_down', observation: 'a', fix: 'b' },
+  })
+  const moments = [point(16, 12, 'The boxer lifts his glove'), point(24, 16, 'The boxer tucks his chin')]
+  try {
+    await reactor({ delayMs: 500 })
+    await open(page, { on: false, counter: false })
+    await page.route('**/api/reviews', (route) =>
+      route.fulfill({ json: { boxer: 'red', sure: true, summary: 's', cached: false, moments } }),
+    )
+    // The first upload is held back until the second point has its simulation.
+    let release = () => {}
+    const held = new Promise<void>((done) => {
+      release = done
+    })
+    let uploads = 0
+    await page.route('**/api/frames', async (route) => {
+      if (++uploads === 1) await held
+      await route.continue()
+    })
+    const paidFor: string[] = []
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/api/what-ifs'))
+        paidFor.push(request.postDataJSON().text)
+    })
+    await page.getByRole('button', { name: 'Film room' }).click()
+    await page.getByLabel('Boxing clip').setInputFiles(clip)
+    await page.getByRole('application').click()
+    await page.getByRole('button', { name: 'Review this boxer' }).click()
+
+    await page.getByRole('button', { name: /Show me moment 1/ }).click()
+    await expect(page.getByLabel('Your clip from 0:01.5')).toBeVisible()
+    await expect.poll(() => uploads).toBe(1)
+    await page.getByRole('button', { name: /Show me moment 2/ }).click()
+    await expect(page.getByLabel('Simulated clip')).toBeVisible({ timeout: 20_000 })
+
+    const late = page.waitForResponse('**/api/frames')
+    release()
+    await late
+    await page.waitForTimeout(500)
+    await expect(page.getByLabel('Your clip from 0:02.0')).toBeVisible()
+    await expect(page.getByLabel('Simulated clip')).toBeVisible()
+    expect(paidFor).toEqual(['The boxer tucks his chin'])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

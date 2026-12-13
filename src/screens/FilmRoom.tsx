@@ -96,6 +96,7 @@ export function FilmRoom({
   const [typed, setTyped] = useState('')
   const player = useRef<HTMLVideoElement>(null)
   const playUntil = useRef<number | null>(null)
+  const asked = useRef(0) // counts comparisons: an older one's late answers are dropped
   const running = useRef<AbortController | null>(null)
   const heading = useFocus<HTMLHeadingElement>()
 
@@ -209,16 +210,14 @@ export function FilmRoom({
   const simulate = async (at: number, lead: number, text: string, moment: number | null) => {
     if (!clip) return
     player.current?.pause()
-    let comparing: Comparison = { from: Math.max(0, at - lead), end: null, moment, key: null }
-    setComparison(comparing)
+    const mine = ++asked.current
+    const replaced = () => mine !== asked.current
+    const first = Math.max(0, at - lead)
+    setComparison({ from: first, end: null, moment, key: null })
     const settle = (change: Partial<Comparison>) => {
-      const now = { ...comparing, ...change }
-      const was = comparing
-      comparing = now
-      setComparison((shown) => (shown === was ? now : shown))
+      if (!replaced()) setComparison((now) => now && { ...now, ...change })
     }
     try {
-      const first = comparing.from
       const last = Math.min(clip.duration - 0.05, first + REPLAY_S)
       const shot = await sameShot(clip.reader, at, first, Math.max(first, last))
       const from = shot.start
@@ -231,6 +230,7 @@ export function FilmRoom({
       })
       if (!res.ok) throw await failureFrom(res)
       const { frameId } = (await res.json()) as { frameId: string }
+      if (replaced()) return // nobody would see it, so nothing is spent on it
       settle({ key: store.submit({ source: { kind: 'film', frameId }, text, seed: SEED }) })
     } catch {
       settle({ key: 'lost' })
@@ -634,12 +634,13 @@ function Compare({
       const video = before.current
       if (video && !video.paused && video.currentTime >= end) {
         video.pause()
-        if (!after.current) replay()
+        video.currentTime = end // the pause can land past the cut
+        if (!after.current && end > from) replay()
       }
       frame = requestAnimationFrame(watch)
     })
     return () => cancelAnimationFrame(frame)
-  }, [end, replay])
+  }, [end, from, replay])
 
   return (
     <>
