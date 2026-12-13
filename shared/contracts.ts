@@ -25,6 +25,8 @@ export const LIBRARY_CLIP_IDS: readonly LibraryClipId[] = [
 ]
 export type ClipId = LibraryClipId | `whatif:${string}`
 
+export type SoundName = 'bell' | 'whoosh' | 'punch_you' | 'punch_him' | 'crowd_up' | 'crowd_down'
+
 /** Times are seconds of media time. */
 export const ClipEntry = z.object({ file: z.string(), startAt: z.number(), endAt: z.number() })
 export type ClipEntry = z.infer<typeof ClipEntry>
