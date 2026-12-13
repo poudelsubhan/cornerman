@@ -45,10 +45,12 @@ describe('recordings', () => {
   it('are fetched once by load, and play without fetching again', async () => {
     const fetch = vi.fn(served)
     vi.stubGlobal('fetch', fetch)
-    const audio = stubAudio(async (file) => ({ bytes: file.byteLength }))
+    const decode = vi.fn(async (file: ArrayBuffer) => ({ bytes: file.byteLength }))
+    const audio = stubAudio(decode)
     const sound = createSound()
     await sound.load()
     await sound.unlock()
+    expect(decode).toHaveBeenCalledTimes(3) // before anything is played
     sound.play('bell')
     sound.play('bell')
     await settle()
@@ -68,6 +70,25 @@ describe('recordings', () => {
     await expect(sound.load()).resolves.toBeUndefined()
     await sound.unlock()
     for (const name of ['bell', 'punch_you', 'punch_him'] as const) sound.play(name)
+    await settle()
+    expect(audio.started).toEqual([{ bytes: '/sounds/punch_him.ogg'.length }])
+  })
+
+  it('that never answer are given up on, and hold nothing up', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (!url.includes('bell')) return served(url)
+      return new Promise<Response>((_, reject) => {
+        if (init?.signal?.aborted) reject(init.signal.reason)
+      })
+    })
+    const audio = stubAudio(async (file) => ({ bytes: file.byteLength }))
+    const sound = createSound()
+    await sound.load()
+    await sound.unlock()
+    sound.play('bell')
+    sound.play('punch_him')
     await settle()
     expect(audio.started).toEqual([{ bytes: '/sounds/punch_him.ogg'.length }])
   })

@@ -102,7 +102,8 @@ export function createSound() {
     async unlock() {
       context ??= setUp()
       const ctx = context
-      for (const name of SAMPLES) void decode(ctx, name) // so the first bell is on time
+      // So the first bell is on time. One still loading is decoded when it is first played.
+      for (const name of SAMPLES) void decode(ctx, name)
       await ctx.resume()
     },
     play(name: SoundName) {
