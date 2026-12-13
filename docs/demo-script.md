@@ -20,6 +20,8 @@
 
 The corner lasts 60 seconds, then round 2 starts by itself. Start the two what-ifs by 0:35.
 
+Say "that move did not exist a minute ago" only about the typed move. A suggested move looks the same each time.
+
 If the moment on screen is not a dropped right hand, say what the card says. Do not repeat a line the review did not give.
 
 ## When something fails

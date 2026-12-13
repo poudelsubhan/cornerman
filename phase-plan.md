@@ -646,8 +646,13 @@ As of 2026-12-13:
 |---|---|
 | 0A | Done. CI green. |
 | 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip; the film room is built as designed and they run when it arrives. |
-| 1B, 1C, 1D | Done, unit tests pass. The stage, sound and webcam code have not run in a browser yet (3A). Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
+| 1B, 1C, 1D | Done. Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
 | 1E | Built (`design/prototype.html`, `src/styles/tokens.css`). Approved. |
+| 2A, 2B, 2C, 2D | Done. |
+| 3A | Done: 4 end-to-end tests pass; slowest of 38 branches 35 ms. Tuning needed no config change on the numbers (about 6 to 7 punches in round 1, a 1.4 s window); the user's playtest and AC2 camera test are open. |
+| 4A | Done; a fresh clone reaches the title screen. |
+| 4B | Script and post written. The timed, Wi-Fi-off run-through and the video are the user's. |
+| Final gate | Steps 1 to 3 and 5 pass (step 5 on a game clip, not sparring footage). Step 6 is the user's. Audit next. |
 
 Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key):
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
@@ -665,7 +670,11 @@ Screen decisions from 1E (the state notes in the prototype are the behaviour spe
 - Pose `no_person` shows "Step into view."; "Ready" starts round 1 after 1 s.
 - The key list also shows on the paused screen. Review in Chrome or Safari; Firefox does not load the font from disk.
 
+Found by running it in a browser, and fixed: the clips painted over the health bars and captions; the camera window showed one corner, unmirrored; the camera froze after the first corner; a suggestion that had passed could fail live, because Reactor rewrites the caption on each call. Suggestions are now sent with their passing caption (`server/testedMoves.json`); "Jab: lean back" became "I throw a right hand over his jab" and "Cross: step back, jab" was dropped.
+
 Decisions made while building:
+- A title-screen sentence was added for a failed load: "The fight clips didn't load. Reload the page to try again."
+- Claude refusals follow this plan ("unclear" for the judge, 503 for a review); no server-side fallback model.
 - The "seven documented keys" are PAN2's, from `inference/pan-prompt-rewriter/system_prompt.md` in `ifm-ai/PAN2`: `video_style`, `lighting`, `perspective_view`, `subjects_lifecycle`, `init_frame_visual_description`, `events`, `quality`. Hit, dodge, win and lose events carry matching camera tags instead of `static`.
 - `reactor/fast-pan2` is in neither Reactor's public docs nor `api.reactor.inc/pricing`. The first probe call shows whether the key can use it, and `result.json`'s real shape (the client searches it for `clip_generated`).
 - Added to the 1A interface: `Output.resultJson`, a `now` option on `createReactor`. Added files: `server/ffmpeg.ts`, `scripts/takes.ts` (never remakes a paid take), `scripts/librarySpec.ts` (2A extends it), `server/review.ts` (the Claude call only; 2B adds the route and checks), `src/suggestions.ts`.

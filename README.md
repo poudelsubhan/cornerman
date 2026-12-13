@@ -67,12 +67,14 @@ Measured while building, on 2026-12-13:
 
 - A 5 second clip took 12.55 s (median of 12) from accepted to downloaded.
 - 12 clips cost $0.06 of credit, about half a cent each. The dashboard may lag.
+- In the running app, a simulation took 14 to 25 s from asking to a verdict.
 
 Claude calls are billed separately by Anthropic. The server stops at 60 live clips and 30 reviews, counted from the files in `runs/`.
 
 ## Limits
 
 - A simulation shows one way it could go. It is not a prediction, and nothing here is shown to make anyone box better.
+- The suggested moves are ones that passed a test. Each is generated live, but with the caption it passed with, so it looks the same each time. What you type is new every time.
 - Short, physical moves work best. Some typed moves will not appear on screen as written. In the first test, one of three did.
 - The review reads still frames, 8 a second, over at most 12 seconds. It can miss things and be wrong. Check it with a coach.
 - The film room has been tested on generated test footage, not yet on real sparring.
