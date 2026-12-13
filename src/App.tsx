@@ -3,7 +3,7 @@ import { Component, type ReactNode, useCallback, useEffect, useRef, useState } f
 import type { FighterLibrary, Signature } from '../shared/contracts'
 import { createArena } from './arena'
 import { type Carry, type FightState, newBout, type Round } from './engine/fight'
-import { createPose, type PoseSource, type PoseStatus } from './input/pose'
+import { createPose, type PoseReading, type PoseSource, type PoseStatus } from './input/pose'
 import { Corner } from './screens/Corner'
 import { Fight } from './screens/Fight'
 import { FilmRoom } from './screens/FilmRoom'
@@ -160,14 +160,15 @@ function useSignature(
 }
 
 let readout: HTMLPreElement | null = null
-function showReading({ dx, dy, wrists }: { dx: number; dy: number; wrists: [number, number] }) {
+function showReading({ dx, dy, wrists, moves }: PoseReading) {
   if (!readout) {
     readout = document.createElement('pre')
     readout.className = 'pose-debug'
     document.body.append(readout)
   }
   const n = (value: number) => value.toFixed(2).padStart(5)
-  readout.textContent = `dx ${n(dx)}  dy ${n(dy)}  wrists ${n(wrists[0])} ${n(wrists[1])}`
+  const read = Object.entries(moves).map(([move, count]) => `${move} ${count}`)
+  readout.textContent = `dx ${n(dx)}  dy ${n(dy)}  wrists ${n(wrists[0])} ${n(wrists[1])}  |  ${read.join('  ') || 'no moves yet'}`
 }
 
 /** One camera, started on the title screen and kept until the player leaves the fight. */

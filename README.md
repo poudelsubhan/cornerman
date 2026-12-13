@@ -59,7 +59,7 @@ Three rounds of 45 seconds. Between rounds you get up to 60 seconds in the corne
 | Your move, when it is ready | Enter | Raise both hands above your head |
 | Pause | Esc | |
 
-For the camera, stand so your head and shoulders are in view, and hold your guard until it says Ready. `?pose=debug` in the address shows what the camera measures.
+For the camera, stand so your head and shoulders are in view, and hold your guard until it says Ready. `?pose=debug` in the address shows what the camera measures, and counts every move it reads.
 
 ## Cost and speed
 

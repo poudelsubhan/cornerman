@@ -72,8 +72,13 @@ export function createDetector(calibration: Calibration) {
   let raisedSince: number | null = null
   let raised = false // the signature has fired and the hands are not down yet
   let punchReadyAt = 0
-  /** The last measurements, for tuning the thresholds with ?pose=debug. */
-  const reading = { dx: 0, dy: 0, wrists: [0, 0] as [number, number] }
+  /** For ?pose=debug: the last measurements, and every move read, so false ones can be counted. */
+  const reading = {
+    dx: 0,
+    dy: 0,
+    wrists: [0, 0] as [number, number],
+    moves: {} as Partial<Record<Action, number>>,
+  }
 
   function point(points: Landmarks, i: number): { x: number; y: number } | null {
     const raw = points[i]
@@ -101,7 +106,7 @@ export function createDetector(calibration: Calibration) {
     return from ? distance(now, from) / S / ((t - from.t) / 1000) : 0
   }
 
-  function detect(points: Landmarks, timeMs: number): Action | null {
+  function read(points: Landmarks, timeMs: number): Action | null {
     if (timeMs - lastTime > POSE.staleMs) {
       smoothed.clear()
       history.clear()
@@ -166,6 +171,12 @@ export function createDetector(calibration: Calibration) {
       return 'counter'
     }
     return null
+  }
+
+  function detect(points: Landmarks, timeMs: number): Action | null {
+    const action = read(points, timeMs)
+    if (action) reading.moves[action] = (reading.moves[action] ?? 0) + 1
+    return action
   }
 
   return Object.assign(detect, { reading })

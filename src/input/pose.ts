@@ -6,6 +6,8 @@ import type { ActionSource } from './source'
 
 export type PoseStatus = 'loading' | 'no_camera' | 'no_person' | 'ready'
 
+export type PoseReading = ReturnType<typeof createDetector>['reading']
+
 export interface PoseSource extends ActionSource {
   /** Resolves false if the player moved too much, or the camera stopped. */
   calibrate(): Promise<boolean>
@@ -23,7 +25,7 @@ async function loadLandmarker() {
 export function createPose(
   video: HTMLVideoElement,
   onStatus: (status: PoseStatus) => void,
-  onReading?: (reading: ReturnType<typeof createDetector>['reading']) => void,
+  onReading?: (reading: PoseReading) => void,
 ): PoseSource {
   let on: (action: Action) => void = () => {}
   let detect: ReturnType<typeof createDetector> | null = null
@@ -50,7 +52,7 @@ export function createPose(
       return
     }
     const action = detect?.(points, timeMs)
-    if (detect) onReading?.(detect.reading)
+    if (detect) onReading?.(detect.reading) // after the move above, so its count is in
     if (action) on(action)
   }
 

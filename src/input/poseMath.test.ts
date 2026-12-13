@@ -88,6 +88,18 @@ describe('moves', () => {
     ).toHaveLength(2)
   })
 
+  it('counts each move it reads, for the camera test', () => {
+    const calibration = calibrate([body()])
+    if (!calibration) throw new Error('not calibrated')
+    const detect = createDetector(calibration)
+    for (const [time, nose] of [0, 0.8, 0, 0.8].entries()) {
+      // Held long enough for the smoothing to arrive.
+      for (let frame = 0; frame < 10; frame++)
+        detect(body({ nose: [0, nose] }), (time * 10 + frame) * FRAME_MS)
+    }
+    expect(detect.reading.moves).toEqual({ duck: 2 })
+  })
+
   it('takes a duck with some sideways drift as a duck', () => {
     expect(play([{ to: { nose: [0.3, 0.8] }, ms: 200 }])).toEqual(['duck'])
   })
