@@ -111,9 +111,10 @@ export function createWhatIfs(o: {
       const reactor = o.reactor
       if (!reactor) throw new HttpError(503, 'unavailable', 'Simulation is not set up.')
 
-      // A clip still waiting for its id will be billed too, so it counts.
+      // Anything that may have reached Reactor counts, such as a create that lost its connection.
+      // Only these errors show that no clip was started.
       const spent = all.filter(
-        (r) => r.generationId !== null || r.status === 'queued' || r.status === 'running',
+        (r) => r.generationId !== null || !['busy', 'no_credit', 'limit_reached'].includes(r.error ?? ''),
       ).length
       const full = spent >= (o.maxClips ?? MAX_LIVE_CLIPS)
       const record: Stored = {

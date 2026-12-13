@@ -8,7 +8,7 @@ import type { WhatIfError, WhatIfView } from '../shared/contracts'
 import { createApp } from './app'
 import { startFakeReactor } from './fakeReactor'
 import { ffmpeg } from './ffmpeg'
-import { createReactor } from './reactor'
+import { createReactor, ReactorError } from './reactor'
 import { TESTED_MOVES } from './testedMoves'
 
 const root = mkdtempSync(join(tmpdir(), 'cornerman-app-'))
@@ -158,6 +158,19 @@ describe('what-ifs', () => {
       prompt_mode: 'raw',
       seed: move.seed,
     })
+  })
+
+  it('counts a create that lost its connection against the limit', async () => {
+    const generate = vi.fn(async () => {
+      throw new ReactorError('failed', 'create lost its connection')
+    })
+    const app = await start({ reactor: { generate, resume: generate }, maxClips: 1 })
+
+    await app.settled((await app.post('/api/what-ifs', ask)).body.id)
+    const second = await app.post('/api/what-ifs', { ...ask, text: 'I spin away' })
+
+    expect(second.body).toMatchObject({ status: 'failed', error: 'limit_reached' })
+    expect(generate).toHaveBeenCalledTimes(1)
   })
 
   it('makes one clip for a double submit, and none past the limit', async () => {

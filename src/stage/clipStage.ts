@@ -4,6 +4,7 @@ import type { Mark } from '../engine/fight'
 import { createMarkTracker } from './marks'
 
 const SLOTS = 5
+const WHAT_IF_WAIT_MS = 3000
 /** A what-if clip plays from just past the model's first two frames to its own end. */
 const WHAT_IF: Omit<ClipEntry, 'file'> = { startAt: 0.083, endAt: Number.POSITIVE_INFINITY }
 
@@ -71,6 +72,16 @@ export class ClipStage {
     const number = ++this.cutNumber
     this.pending = slot
     void this.show(slot, id, o, number, performance.now())
+    if (id.startsWith('whatif:')) this.giveUpLater(slot, number)
+  }
+
+  /** A simulated clip that never gets on screen ends at once, so the round goes on. */
+  private giveUpLater(slot: Slot, number: number) {
+    setTimeout(() => {
+      if (number !== this.cutNumber || this.active === slot) return
+      if (this.paused) return this.giveUpLater(slot, number)
+      this.marked('end')
+    }, WHAT_IF_WAIT_MS)
   }
 
   onMark(callback: (mark: Mark) => void) {

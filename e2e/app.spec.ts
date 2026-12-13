@@ -122,7 +122,9 @@ test('a simulated move becomes the players move; Reactor trouble never holds up 
 
   await reactor({ delayMs: 3000 })
   await page.getByRole('radio', { name: 'Jab' }).check()
-  await page.getByRole('button', { name: /over his jab/ }).click()
+  // Twice in a row is still one card: the chip is off before the second click lands.
+  await page.getByRole('button', { name: /over his jab/ }).dblclick()
+  await expect(page.getByText('2 of 3 used')).toBeVisible()
   await expect(page.getByText('Hard to tell. Did it work?')).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Yes' }).click()
   const use = page.getByRole('button', { name: 'Use this in round 2' })

@@ -1,5 +1,47 @@
-import { describe, expect, it } from 'vitest'
-import { cropAround, frameTimes, letterbox, sheetCount } from './filmFrames'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cropAround, frameTimes, letterbox, reviewRequest, sheetCount, startFrame } from './filmFrames'
+
+/** A video that takes a moment to seek, and canvases that note which second they were drawn at. */
+function fakePage() {
+  const drawn: number[] = []
+  const video = Object.assign(new EventTarget(), { videoWidth: 640, videoHeight: 360, at: 0 })
+  Object.defineProperty(video, 'currentTime', {
+    set(time: number) {
+      setTimeout(() => {
+        video.at = time
+        video.dispatchEvent(new Event('seeked'))
+      })
+    },
+  })
+  const context = new Proxy({} as Record<string, unknown>, {
+    get: (target, key) =>
+      key === 'drawImage' ? () => drawn.push(video.at) : (target[key as string] ?? (() => {})),
+  })
+  vi.stubGlobal('document', {
+    createElement: () => ({
+      getContext: () => context,
+      toDataURL: () => 'data:,x',
+      toBlob: (done: (blob: Blob) => void) => done(new Blob()),
+    }),
+  })
+  return { video: video as unknown as HTMLVideoElement, drawn }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+it('draws the reference picture on the frame the boxer was marked on', async () => {
+  const { video, drawn } = fakePage()
+  await reviewRequest(video, [2, 2.125], { x: 0.5, y: 0.5, at: 9 }, new AbortController().signal)
+  expect(drawn).toEqual([9, 2, 2.125])
+})
+
+it('reads one frame at a time from the same video', async () => {
+  const { video, drawn } = fakePage()
+  await Promise.all([startFrame(video, 1, { x: 0, y: 0 }), startFrame(video, 2, { x: 0, y: 0 })])
+  expect(drawn).toEqual([1, 2])
+})
 
 describe('film frames', () => {
   it('takes 8 frames a second, 96 at most, 6 to a sheet', () => {

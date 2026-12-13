@@ -13,7 +13,7 @@ import { REVIEW_FPS, REVIEW_MAX_SECONDS } from '../../shared/config'
 import { type ReviewMoment, ReviewView } from '../../shared/contracts'
 import { Icon } from '../components/Icon'
 import { WhatIfCard } from '../components/WhatIfCard'
-import { frameTimes, type Point, reviewRequest, startFrame, thumbnail } from '../filmFrames'
+import { frameTimes, type Marked, type Point, reviewRequest, startFrame, thumbnail } from '../filmFrames'
 import { useFocus } from '../useFocus'
 import { failureFrom, useClipUrl, type WhatIfItem, type WhatIfStore } from '../whatIfs'
 
@@ -79,7 +79,7 @@ export function FilmRoom({
   const [clip, setClip] = useState<Clip | null>(null)
   const [badFile, setBadFile] = useState(false)
   const [range, setRange] = useState({ start: 0, end: REVIEW_MAX_SECONDS })
-  const [ring, setRing] = useState<Point | null>(null)
+  const [ring, setRing] = useState<Marked | null>(null)
   const [review, setReview] = useState<Review>({ state: 'none' })
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [time, setTime] = useState(0)
@@ -143,11 +143,14 @@ export function FilmRoom({
 
   const place = (point: Point) => {
     forget()
-    setRing({ x: Math.min(1, Math.max(0, point.x)), y: Math.min(1, Math.max(0, point.y)) })
+    // The picture holds still, so the ring stays on the boxer it was put on.
+    playUntil.current = null
+    player.current?.pause()
+    const at = player.current?.currentTime ?? range.start
+    setRing({ x: Math.min(1, Math.max(0, point.x)), y: Math.min(1, Math.max(0, point.y)), at })
   }
   const click = (event: MouseEvent<HTMLElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    player.current?.pause()
     place({ x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height })
   }
   const nudge = (event: KeyboardEvent) => {

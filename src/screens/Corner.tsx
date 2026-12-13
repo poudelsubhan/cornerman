@@ -48,23 +48,28 @@ export function Corner({
   const [mine, setMine] = useState<string[]>([])
   const [typed, setTyped] = useState('')
   const [left, setLeft] = useState(CORNER_SECONDS)
-  const carriedKeys = useRef(new Set<string>())
+  const [carriedKeys, setCarriedKeys] = useState<string[]>([])
   const input = useRef<HTMLInputElement>(null)
   const start = useFocus<HTMLButtonElement>()
 
   // A question left over from the last round waits here until it is answered and used, or not.
-  for (const item of items) {
-    const { view } = item
-    if (!mine.includes(item.key) && view.attack && view.status === 'ready' && view.outcome === 'unclear')
-      carriedKeys.current.add(item.key)
-  }
-  const carried = items.filter((item) => carriedKeys.current.has(item.key))
+  const waiting = items.filter(
+    ({ key, view }) =>
+      !mine.includes(key) &&
+      !carriedKeys.includes(key) &&
+      view.attack &&
+      view.status === 'ready' &&
+      view.outcome === 'unclear',
+  )
+  // Kept once seen, so an answered card does not vanish from under the player.
+  if (waiting.length) setCarriedKeys([...carriedKeys, ...waiting.map((item) => item.key)])
+  const carried = items.filter((item) => carriedKeys.includes(item.key))
   const cards = mine.flatMap((key) => items.filter((item) => item.key === key))
   const full = cards.length >= SLOTS
   const locked = full || items.some(blocksMore)
 
   const leave = useRef(() => {})
-  leave.current = () => onStart([...mine, ...carriedKeys.current])
+  leave.current = () => onStart([...mine, ...carriedKeys])
   useEffect(() => {
     const deadline = Date.now() + CORNER_SECONDS * 1000
     const timer = setInterval(() => {

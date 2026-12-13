@@ -15,6 +15,11 @@ export interface Point {
   y: number
 }
 
+/** Where the player marked the boxer, and on the frame at which second. */
+export interface Marked extends Point {
+  at: number
+}
+
 export function frameTimes(start: number, end: number): number[] {
   const seconds = Math.min(end - start, REVIEW_MAX_SECONDS)
   const count = Math.max(1, Math.floor(seconds * REVIEW_FPS + 1e-6))
@@ -63,19 +68,32 @@ function seek(video: HTMLVideoElement, time: number): Promise<void> {
   })
 }
 
+const turns = new WeakMap<HTMLVideoElement, Promise<unknown>>()
+
+/** Reads one frame at a time: a second seek would move the picture under the first. */
+function readAt<T>(video: HTMLVideoElement, time: number, read: () => T): Promise<T> {
+  const turn = (turns.get(video) ?? Promise.resolve())
+    .catch(() => {}) // the caller before has its own failure
+    .then(() => seek(video, time))
+    .then(read)
+  turns.set(video, turn)
+  return turn
+}
+
 const jpeg = (element: HTMLCanvasElement) => element.toDataURL('image/jpeg', 0.8).split(',')[1] ?? ''
 
 /** The reference frame with the boxer ringed, then numbered frame grids. */
 export async function reviewRequest(
   video: HTMLVideoElement,
   times: number[],
-  ring: Point,
+  ring: Marked,
   signal: AbortSignal,
 ): Promise<ReviewRequest> {
   const { videoWidth: width, videoHeight: height } = video
   const reference = canvas(FRAME.width, Math.round((FRAME.width * height) / width))
-  await seek(video, times[0] ?? 0)
-  reference.context.drawImage(video, 0, 0, reference.element.width, reference.element.height)
+  await readAt(video, ring.at, () =>
+    reference.context.drawImage(video, 0, 0, reference.element.width, reference.element.height),
+  )
   for (const [colour, line] of [
     ['#000', 14],
     ['#fff', 6],
@@ -98,11 +116,12 @@ export async function reviewRequest(
   const box = letterbox(width, height, CELL.width, CELL.height)
   for (const [index, time] of times.entries()) {
     signal.throwIfAborted()
-    await seek(video, time)
     const place = index % PER_SHEET
     const x = (place % COLUMNS) * CELL.width
     const y = Math.floor(place / COLUMNS) * CELL.height
-    sheet.context.drawImage(video, x + box.x, y + box.y, box.width, box.height)
+    await readAt(video, time, () =>
+      sheet.context.drawImage(video, x + box.x, y + box.y, box.width, box.height),
+    )
     sheet.context.font = 'bold 28px monospace'
     sheet.context.fillStyle = '#000'
     sheet.context.fillRect(x, y, 56, 36)
@@ -118,18 +137,18 @@ export async function reviewRequest(
 
 /** A small picture of one moment, for its card. */
 export async function thumbnail(video: HTMLVideoElement, time: number): Promise<string> {
-  await seek(video, time)
   const { element, context } = canvas(224, Math.round((224 * video.videoHeight) / video.videoWidth))
-  context.drawImage(video, 0, 0, element.width, element.height)
+  await readAt(video, time, () => context.drawImage(video, 0, 0, element.width, element.height))
   return element.toDataURL('image/jpeg', 0.7)
 }
 
 /** The frame a simulation starts from. */
 export async function startFrame(video: HTMLVideoElement, time: number, ring: Point): Promise<Blob> {
-  await seek(video, time)
   const crop = cropAround(video.videoWidth, video.videoHeight, ring)
   const { element, context } = canvas(FRAME.width, FRAME.height)
-  context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, FRAME.width, FRAME.height)
+  await readAt(video, time, () =>
+    context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, FRAME.width, FRAME.height),
+  )
   return new Promise((done, failed) =>
     element.toBlob((blob) => (blob ? done(blob) : failed(new Error('no frame'))), 'image/png'),
   )
