@@ -36,9 +36,19 @@ const tell = (
 ]
 
 const hit: CaptionEvent[] = [
-  { from: 0, to: 0.5, text: 'The yellow glove fills the frame.' },
-  { from: 0.5, to: 1.5, text: 'The view jolts back and tilts up.', camera: ['dolly_backward', 'tilt_up'] },
-  { from: 1.5, to: 5, text: 'The view steadies on him resetting in guard.' },
+  {
+    from: 0,
+    to: 0.6,
+    text: 'The yellow glove rushes into the camera and grows huge until it covers the whole frame.',
+    action: 'punches straight into the camera.',
+  },
+  {
+    from: 0.6,
+    to: 1.5,
+    text: 'The view jolts back and tilts up toward the arena lights.',
+    camera: ['dolly_backward', 'tilt_up'],
+  },
+  { from: 1.5, to: 5, text: 'The view comes down and steadies on him in guard.' },
 ]
 
 const dodge = (first: CaptionEvent, stretchedText: string, recover: string): CaptionEvent[] => [
@@ -48,8 +58,8 @@ const dodge = (first: CaptionEvent, stretchedText: string, recover: string): Cap
 ]
 
 const counter = (strike: string): CaptionEvent[] => [
-  { from: 0, to: 0.6, text: strike },
-  { from: 0.6, to: 2, text: 'His head turns and he stumbles back two steps.' },
+  { from: 0, to: 0.8, text: strike, action: 'is punched in the face and his head snaps back.' },
+  { from: 0.8, to: 2, text: 'His head snaps back and he stumbles backward, growing smaller in the frame.' },
   { from: 2, to: 5, text: 'He shakes it off and lifts his guard.' },
 ]
 
@@ -135,27 +145,43 @@ export const LIBRARY_SPEC: Record<LibraryClipId, { startsFrom: StartingPoint; ev
   'dodge-hook': {
     startsFrom: 'hook',
     events: dodge(
-      { from: 0, to: 0.7, text: 'The view drops and his glove sweeps overhead.', camera: ['dolly_down'] },
+      {
+        from: 0,
+        to: 0.7,
+        text: 'The view drops low. His yellow glove sweeps from right to left across the top of the frame, high above, and misses.',
+        action: 'swings a wide hook over the top of the camera and misses.',
+        camera: ['dolly_down'],
+      },
       'The view rises. He is stretched forward, his chin open.',
       RECOVER,
     ),
   },
   'counter-jab': {
     startsFrom: 'dodge-jab',
-    events: counter("The viewer's right red glove drives from the lower right onto his cheek."),
+    events: counter(
+      "The viewer's red glove on the right side of the frame flies forward and smashes into the middle of his face.",
+    ),
   },
   'counter-cross': {
     startsFrom: 'dodge-cross',
-    events: counter("The viewer's left red glove drives from the lower left onto his cheek."),
+    events: counter(
+      "The viewer's red glove on the left side of the frame flies forward and smashes into the middle of his face.",
+    ),
   },
   'counter-hook': {
     startsFrom: 'dodge-hook',
-    events: counter("The viewer's red glove rises in an uppercut to his chin as the view comes up."),
+    events: counter(
+      "The view comes up and the viewer's red glove shoots up from the bottom of the frame and smashes into his chin.",
+    ),
   },
   win: {
     startsFrom: 'guard',
     events: [
-      { from: 0, to: 1, text: 'A red glove lands on his jaw.' },
+      {
+        from: 0,
+        to: 1,
+        text: "The viewer's red glove shoots up from the bottom of the frame into his chin and his head snaps back.",
+      },
       { from: 1, to: 3, text: 'His legs give and he drops to the canvas.' },
       { from: 3, to: 5, text: 'The view looks down at him sitting on the canvas.', camera: ['tilt_down'] },
     ],
@@ -163,14 +189,66 @@ export const LIBRARY_SPEC: Record<LibraryClipId, { startsFrom: StartingPoint; ev
   lose: {
     startsFrom: 'guard',
     events: [
-      { from: 0, to: 0.6, text: 'A yellow glove fills the frame.' },
-      { from: 0.6, to: 2.5, text: 'The view falls backward.', camera: ['dolly_backward', 'tilt_up'] },
-      { from: 2.5, to: 5, text: 'It looks straight up at the arena light.' },
+      {
+        from: 0,
+        to: 1.2,
+        text: 'He drives a yellow glove straight into the camera. It rushes forward and grows huge until it fills the whole frame.',
+        action: 'punches the camera with a fully extended straight right hand.',
+      },
+      { from: 1.2, to: 3, text: 'The view falls backward.', camera: ['dolly_backward', 'tilt_up'] },
+      { from: 3, to: 5, text: 'It looks straight up at the arena light.' },
     ],
   },
+}
+
+/** Plain prompts for `--rewrite`, where the raw captions cannot bring the viewer's glove into frame. */
+const counterMove = (move: string) =>
+  `First-person view through a boxer's own eyes, continuing from this exact moment. The viewer wears red gloves. The opponent, a man with a shaved head, red beard, green trunks and yellow gloves, has just missed and is wide open. The viewer's move: ${move}. Show the move and what physically happens to both fighters, in one continuous shot at normal speed. Televised sport, padded gloves, no blood, no text.`
+export const REWRITE_PROMPT: Partial<Record<LibraryClipId, string>> = {
+  'counter-cross': counterMove('I throw a hard straight right that lands on his face'),
+  'counter-hook': counterMove('I throw a hard straight right that lands on his face'),
 }
 
 export function captionFor(clip: LibraryClipId): string {
   const { startsFrom, events } = LIBRARY_SPEC[clip]
   return libraryCaption({ initialFrame: INITIAL_FRAME[startsFrom], events })
 }
+
+/** The jab is the cross mirrored: its generated wind-up was too weak to read. */
+export function sourceOf(clip: LibraryClipId): LibraryClipId {
+  return clip.endsWith('-jab') ? (clip.replace('-jab', '-cross') as LibraryClipId) : clip
+}
+
+/** The seed of the take used for each generated clip. docs/library-takes.md says why. */
+export const CHOSEN: Partial<Record<LibraryClipId, number>> = {
+  guard: 1,
+  intro: 1,
+  'tell-cross': 2,
+  'tell-hook': 1,
+  'hit-cross': 2,
+  'hit-hook': 2,
+  'dodge-cross': 1,
+  'dodge-hook': 2,
+  'counter-cross': 7,
+  'counter-hook': 5,
+  win: 2,
+  lose: 2,
+}
+
+/** Seconds, read from 24 fps sheets of the chosen takes. counterAt is on the dodge clip. */
+export const MARKS: Partial<
+  Record<'cross' | 'hook', { tellAt: number; decideAt: number; counterAt: number }>
+> = {
+  cross: { tellAt: 1.35, decideAt: 2.75, counterAt: 1.2 },
+  hook: { tellAt: 1.1, decideAt: 2.42, counterAt: 1.5 },
+}
+
+/** Where each generated clip stops. Result clips end once he is back in guard. */
+export const ENDS: Partial<Record<LibraryClipId, number>> = {
+  'dodge-hook': 3,
+  'counter-cross': 3,
+  'counter-hook': 3,
+}
+
+/** A later start, where the first second has nothing happening. The rest start at 0.083. */
+export const STARTS: Partial<Record<LibraryClipId, number>> = { 'counter-cross': 0.5, 'counter-hook': 1 }

@@ -1,0 +1,108 @@
+{
+  "name": "Rex Malone",
+  "clips": {
+    "intro": {
+      "file": "intro.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "guard": {
+      "file": "guard.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "win": {
+      "file": "win.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "lose": {
+      "file": "lose.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "tell-jab": {
+      "file": "tell-jab.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "hit-jab": {
+      "file": "hit-jab.mp4",
+      "startAt": 0.083,
+      "endAt": 2.5
+    },
+    "dodge-jab": {
+      "file": "dodge-jab.mp4",
+      "startAt": 0.083,
+      "endAt": 2.5
+    },
+    "counter-jab": {
+      "file": "counter-jab.mp4",
+      "startAt": 0.5,
+      "endAt": 3
+    },
+    "tell-cross": {
+      "file": "tell-cross.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "hit-cross": {
+      "file": "hit-cross.mp4",
+      "startAt": 0.083,
+      "endAt": 2.5
+    },
+    "dodge-cross": {
+      "file": "dodge-cross.mp4",
+      "startAt": 0.083,
+      "endAt": 2.5
+    },
+    "counter-cross": {
+      "file": "counter-cross.mp4",
+      "startAt": 0.5,
+      "endAt": 3
+    },
+    "tell-hook": {
+      "file": "tell-hook.mp4",
+      "startAt": 0.083,
+      "endAt": 5
+    },
+    "hit-hook": {
+      "file": "hit-hook.mp4",
+      "startAt": 0.083,
+      "endAt": 2.5
+    },
+    "dodge-hook": {
+      "file": "dodge-hook.mp4",
+      "startAt": 0.083,
+      "endAt": 3
+    },
+    "counter-hook": {
+      "file": "counter-hook.mp4",
+      "startAt": 1,
+      "endAt": 3
+    }
+  },
+  "attacks": {
+    "jab": {
+      "tellAt": 1.35,
+      "decideAt": 2.75,
+      "tellRate": 1,
+      "counterAt": 1.2,
+      "frame": "frames/jab.png"
+    },
+    "cross": {
+      "tellAt": 1.35,
+      "decideAt": 2.75,
+      "tellRate": 1,
+      "counterAt": 1.2,
+      "frame": "frames/cross.png"
+    },
+    "hook": {
+      "tellAt": 1.1,
+      "decideAt": 2.42,
+      "tellRate": 1,
+      "counterAt": 1.5,
+      "frame": "frames/hook.png"
+    }
+  }
+}

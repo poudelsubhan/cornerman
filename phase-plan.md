@@ -653,6 +653,7 @@ Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key)
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
 - Name screen sides only. `tell-cross` passed on seed 2, `tell-jab` on seed 3. The generated jab's wind-up was weak, so the jab is the cross mirrored (2A).
 - P4 failed: typed moves carry the hint "Short, physical moves work best" (2D), and only chips that passed are offered. Jab: only "I lean back so it falls short, then throw a straight right". Cross and hook chips are untested: once 2A has their frames, run each of the six once in `rewrite` mode (counted in the library ceiling) and keep those that clearly show the move; `SUGGESTIONS` becomes `Record<AttackId, string[]>`.
+- 2A done (2026-12-13): 16 clips, 28 MB; takes in `docs/library-takes.md`. Counters needed `rewrite` mode. Suggestions kept: jab 1, cross 3, hook 1. The library ceiling of 40 is used up, so any further take needs a new ceiling.
 - Cost: the dashboard showed $204.94 after 12 clips, about $0.005 a clip if the starting balance was $205. Well under the $1.50 limit.
 
 Screen decisions from 1E (the state notes in the prototype are the behaviour spec for 2C and 2D):
