@@ -132,7 +132,7 @@ test('a simulated move becomes the players move; Reactor trouble never holds up 
   await reactor({ delayMs: 600_000 })
   await whatIf.fill('I step off to the side')
   await simulate.click()
-  await expect(page.getByText("Waiting to start")).toBeVisible() // still unfinished when the round starts
+  await expect(page.getByText('Waiting to start')).toBeVisible() // still unfinished when the round starts
 
   await page.evaluate(() => {
     window.defence.on = false
