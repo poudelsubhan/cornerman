@@ -652,7 +652,7 @@ As of 2026-12-13:
 | 3A | Done: 4 end-to-end tests pass; slowest of 38 branches 35 ms. Tuning needed no config change on the numbers (about 6 to 7 punches in round 1, a 1.4 s window); the user's playtest and AC2 camera test are open. |
 | 4A | Done; a fresh clone reaches the title screen. |
 | 4B | Script and post written. The timed, Wi-Fi-off run-through and the video are the user's. |
-| Final gate | Steps 1 to 3 and 5 pass (step 5 on a game clip, not sparring footage). Step 6 is the user's. Audit next. |
+| Final gate | Steps 1 to 3 and 5 pass (step 5 on a game clip, not sparring footage). Audit: PASS at `fae71b9` on the second round. Open: step 6 (the user's AC2 test), the demo rehearsal and video, then merge. |
 
 Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key):
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
