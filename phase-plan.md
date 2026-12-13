@@ -636,7 +636,7 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
 - GitHub: private repo `poudelsubhan/cornerman`, approved with the plan
 - Fighter look (1A P1): approved by the user, 2026-12-13 (seed 3 at 1.0 s, `public/library/frames/guard.png`)
 - Jab (1A P2): the cross mirrored, approved by the user, 2026-12-13
-- Screens (1E): pending
+- Screens (1E): approved by the user, 2026-12-13, with the added wording
 
 ## Progress
 
@@ -645,9 +645,9 @@ As of 2026-12-13:
 | Task | State |
 |---|---|
 | 0A | Done. CI green. |
-| 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip. |
+| 1A | Code done. Probe: P1–P3 passed, P4 failed (`docs/probe-report.md`, 12 of 14 clips). P5 and P6 need the sparring clip; the film room is built as designed and they run when it arrives. |
 | 1B, 1C, 1D | Done, unit tests pass. The stage, sound and webcam code have not run in a browser yet (3A). Built before the probe, which the stop rule puts first; they make no paid call and do not depend on its result. |
-| 1E | Built (`design/prototype.html`, `src/styles/tokens.css`). Waiting for the user's yes. |
+| 1E | Built (`design/prototype.html`, `src/styles/tokens.css`). Approved. |
 
 Probe findings (about 12 s per 5 s clip; `reactor/fast-pan2` works with the key):
 - "He snaps that glove at the viewer" gives a raised glove and no punch. A punch must be told as what visibly changes (arm extends, glove grows to fill the frame), with a `contained_actions` row. The P2 retry changed the wording as well as the seed.
