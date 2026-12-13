@@ -35,7 +35,7 @@ A web app that runs on one laptop at `http://127.0.0.1:8787` with three parts:
 
 - FastPAN2 (`reactor/fast-pan2`) makes every video. No other video or image model.
 - An original fictional opponent. No real boxer's name or likeness, and no "Punch-Out" name, art or characters.
-- No audio comes from FastPAN2. All sound is made in the browser with Web Audio.
+- No audio comes from FastPAN2. The bell and punches are CC0 recordings in `public/sounds/`; the rest is made in the browser with Web Audio (changed 2026-12-13 on the user's ask: all of it was to be Web Audio).
 - Never claim that a simulation predicts a real fight.
 - Minimise spend: no paid call in any automated test.
 
@@ -380,7 +380,7 @@ REVIEW_FPS = 8; REVIEW_MAX_SECONDS = 12; PROMPT_VERSION = 1
     pause(): void; resume(): void; destroy(): void
   }
   type SoundName = 'bell' | 'whoosh' | 'punch_you' | 'punch_him' | 'crowd_up' | 'crowd_down'
-  createSound(): { unlock(): Promise<void>; play(n: SoundName): void; crowd(on: boolean): void; mute(m: boolean): void }
+  createSound(): { load(): Promise<void>; unlock(): Promise<void>; play(n: SoundName): void; crowd(on: boolean): void; mute(m: boolean): void }
   ```
   - `load` fetches every clip to a Blob and makes object URLs, so play never touches the network.
   - A pool of 5 stacked `<video muted playsinline preload="auto">`. `prepare` puts each clip in a hidden element and seeks to `startAt`. `cut` starts the prepared element, waits for its first `requestVideoFrameCallback`, then fades the old one out over `fadeMs`. The old frame stays visible until the new one is painted, so there is never a blank. A `cut` to an unprepared clip still works, only later. `guard` always keeps one element.

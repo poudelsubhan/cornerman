@@ -14,7 +14,7 @@ export function createSound() {
   let noise: AudioBuffer
   // The recordings, from public/sounds (see CREDITS.md there): fetched with the clips, decoded once.
   const files: Partial<Record<Sample, ArrayBuffer>> = {}
-  const decoded: Partial<Record<Sample, Promise<AudioBuffer>>> = {}
+  const decoded: Partial<Record<Sample, Promise<AudioBuffer | null>>> = {}
   let crowdSource: AudioBufferSourceNode | null = null
   let muted = false
 
@@ -32,19 +32,25 @@ export function createSound() {
     return ctx
   }
 
-  function playSample(ctx: AudioContext, name: Sample) {
+  /** Decodes a recording once. Nothing if it did not load, null if it cannot be decoded. */
+  function decode(ctx: AudioContext, name: Sample) {
     const file = files[name]
-    if (!file) return
-    decoded[name] ??= ctx.decodeAudioData(file)
-    void decoded[name].then(
-      (buffer) => {
-        const source = ctx.createBufferSource()
-        source.buffer = buffer
-        source.connect(master)
-        source.start()
-      },
-      (error) => console.warn(`sound ${name} did not decode`, error),
-    )
+    if (!file) return undefined
+    decoded[name] ??= ctx.decodeAudioData(file).catch((error) => {
+      console.warn(`sound ${name} did not decode`, error)
+      return null
+    })
+    return decoded[name]
+  }
+
+  function playSample(ctx: AudioContext, name: Sample) {
+    void decode(ctx, name)?.then((buffer) => {
+      if (!buffer) return
+      const source = ctx.createBufferSource()
+      source.buffer = buffer
+      source.connect(master)
+      source.start()
+    })
   }
 
   function swell(ctx: AudioContext, level: number) {
@@ -83,7 +89,7 @@ export function createSound() {
       await Promise.all(
         SAMPLES.map(async (name) => {
           try {
-            const res = await fetch(`/sounds/${name}.ogg`)
+            const res = await fetch(`/sounds/${name}.ogg`, { signal: AbortSignal.timeout(5000) })
             if (!res.ok) throw new Error(`returned ${res.status}`)
             files[name] = await res.arrayBuffer()
           } catch (error) {
@@ -95,7 +101,9 @@ export function createSound() {
     /** Browsers block sound until a click: call this from one. */
     async unlock() {
       context ??= setUp()
-      await context.resume()
+      const ctx = context
+      for (const name of SAMPLES) void decode(ctx, name) // so the first bell is on time
+      await ctx.resume()
     },
     play(name: SoundName) {
       if (context) sounds[name](context)
