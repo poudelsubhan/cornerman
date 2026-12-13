@@ -1,0 +1,216 @@
+/* Base */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--text-sm) / var(--leading-text) var(--font-text);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3,
+p,
+figure,
+ol,
+ul {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+.display {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--leading-tight);
+}
+.num {
+  font-family: var(--font-display);
+  font-weight: var(--weight-display-bold);
+  font-variant-numeric: tabular-nums;
+}
+.muted {
+  color: var(--muted);
+}
+.fine {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.ico {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: var(--border) solid transparent;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: var(--weight-display);
+  font-size: var(--text-md);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--paper);
+  color: var(--ink);
+}
+.btn-primary:hover:not(:disabled) {
+  background: #fff;
+}
+.btn-secondary {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--paper);
+}
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--paper);
+}
+.btn-quiet {
+  min-height: var(--target-min);
+  padding: 0 var(--space-2);
+  background: none;
+  border: 0;
+  color: var(--paper);
+  font: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.btn-sm {
+  min-height: var(--target-min);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+}
+.btn[aria-pressed="true"] {
+  border-color: var(--you);
+  background: var(--ink);
+}
+.btn .when-on {
+  display: none;
+}
+.btn[aria-pressed="true"] .when-on {
+  display: inline;
+}
+
+/* Status lines */
+.status-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.is-good {
+  color: var(--good);
+}
+.is-alert {
+  color: var(--alert);
+}
+.pulse {
+  width: 10px;
+  height: 10px;
+  margin: 0.35em 0.2em;
+  border-radius: 50%;
+  background: var(--paper);
+  flex: none;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Video, pictures and the camera */
+.media {
+  position: relative;
+  background: var(--ink-3);
+  overflow: hidden;
+}
+.media > video,
+.media > img,
+.media > canvas,
+.media .host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-video {
+  aspect-ratio: 1248 / 704;
+  width: 100%;
+}
+.media.dim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(11 11 13 / 55%);
+}
+.mirrored > video {
+  scale: -1 1;
+}
+
+/* Reduced motion: no shake, no flash, nothing moves. Transitions use the duration tokens. */
+@media (prefers-reduced-motion: reduce) {
+  .stage.hit .shaker,
+  .stage.hit .flash,
+  .arrow,
+  .pulse,
+  .indet i {
+    animation: none;
+  }
+}

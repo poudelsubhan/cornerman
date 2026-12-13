@@ -83,6 +83,7 @@ export class ClipStage {
   }
 
   resume() {
+    if (!this.paused) return // a clip that has finished must not start over
     this.paused = false
     for (const slot of [this.active, this.pending]) void slot?.video.play().catch(() => {})
   }

@@ -130,7 +130,8 @@ export function worstAttack(hits: HitRecord[], round: number): HitRecord | null 
   return mostHit(hits.filter((h) => h.round === round))
 }
 
-function mostHit(hits: HitRecord[]): HitRecord | null {
+/** The punch that landed most often; a tie goes to the latest. */
+export function mostHit(hits: HitRecord[]): HitRecord | null {
   const counts = new Map<AttackId, number>()
   for (const hit of hits) counts.set(hit.attack, (counts.get(hit.attack) ?? 0) + 1)
   const most = Math.max(0, ...counts.values())
