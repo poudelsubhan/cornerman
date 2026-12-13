@@ -214,12 +214,12 @@ test('a review point simulates from before its mistake, and only the newest one 
     await page.route('**/api/reviews', (route) =>
       route.fulfill({ json: { boxer: 'red', sure: true, summary: 's', cached: false, moments } }),
     )
-    // Some uploads are held back until something newer is on screen: the 1st, 3rd and 4th.
+    // Some uploads are held back until the player has moved on: the 1st, 3rd, 4th and 6th.
     const release = new Map<number, (status: number) => void>()
     let uploads = 0
     await page.route('**/api/frames', async (route) => {
       const upload = ++uploads
-      if (![1, 3, 4].includes(upload)) return route.continue()
+      if (![1, 3, 4, 6].includes(upload)) return route.continue()
       const status = await new Promise<number>((done) => release.set(upload, done))
       if (status === 201) return route.continue()
       return route.fulfill({ status, json: { error: { code: 'unavailable', message: 'no' } } })
@@ -265,7 +265,14 @@ test('a review point simulates from before its mistake, and only the newest one 
     await answer(4, 503)
     await expect(page.getByRole('alert')).toHaveCount(0)
     await expect(page.getByLabel('Your clip from 0:02.0')).toBeVisible()
-    expect(new Set(paidFor)).toEqual(new Set(['The boxer tucks his chin']))
+
+    // Dropping the review with "Wrong boxer?" drops the simulation on its way too.
+    await show(1)
+    await expect.poll(() => uploads).toBe(6)
+    await page.getByRole('button', { name: 'Wrong boxer?' }).click()
+    await answer(6, 201)
+    // Only the newer point was ever paid for: once for each of the two times it was shown.
+    expect(paidFor).toEqual(['The boxer tucks his chin', 'The boxer tucks his chin'])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
