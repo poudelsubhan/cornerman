@@ -112,6 +112,7 @@ export function FilmRoom({
   const forget = () => {
     running.current?.abort()
     running.current = null
+    asked.current++
     setReview({ state: 'none' })
     setComparison(null)
   }
@@ -278,7 +279,10 @@ export function FilmRoom({
                 store={store}
                 item={item}
                 lost={comparison.key === 'lost'}
-                onBack={() => setComparison(null)}
+                onBack={() => {
+                  asked.current++
+                  setComparison(null)
+                }}
               />
             ) : (
               <>

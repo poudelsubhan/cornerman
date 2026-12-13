@@ -214,16 +214,24 @@ test('a review point simulates from before its mistake, and only the newest one 
     await page.route('**/api/reviews', (route) =>
       route.fulfill({ json: { boxer: 'red', sure: true, summary: 's', cached: false, moments } }),
     )
-    // The first upload is held back until the second point has its simulation.
-    let release = () => {}
-    const held = new Promise<void>((done) => {
-      release = done
-    })
+    // Some uploads are held back until something newer is on screen: the 1st, 3rd and 4th.
+    const release = new Map<number, (status: number) => void>()
     let uploads = 0
     await page.route('**/api/frames', async (route) => {
-      if (++uploads === 1) await held
-      await route.continue()
+      const upload = ++uploads
+      if (![1, 3, 4].includes(upload)) return route.continue()
+      const status = await new Promise<number>((done) => release.set(upload, done))
+      if (status === 201) return route.continue()
+      return route.fulfill({ status, json: { error: { code: 'unavailable', message: 'no' } } })
     })
+    const answer = async (upload: number, status: number) => {
+      const late = page.waitForResponse('**/api/frames')
+      release.get(upload)?.(status)
+      await late
+      await page.waitForTimeout(500)
+    }
+    const show = (moment: number) =>
+      page.getByRole('button', { name: new RegExp(`Show me moment ${moment}`) }).click()
     const paidFor: string[] = []
     page.on('request', (request) => {
       if (request.method() === 'POST' && request.url().endsWith('/api/what-ifs'))
@@ -234,19 +242,30 @@ test('a review point simulates from before its mistake, and only the newest one 
     await page.getByRole('application').click()
     await page.getByRole('button', { name: 'Review this boxer' }).click()
 
-    await page.getByRole('button', { name: /Show me moment 1/ }).click()
+    await show(1)
     await expect(page.getByLabel('Your clip from 0:01.5')).toBeVisible()
     await expect.poll(() => uploads).toBe(1)
-    await page.getByRole('button', { name: /Show me moment 2/ }).click()
+    await show(2)
     await expect(page.getByLabel('Simulated clip')).toBeVisible({ timeout: 20_000 })
-
-    const late = page.waitForResponse('**/api/frames')
-    release()
-    await late
-    await page.waitForTimeout(500)
+    await answer(1, 201)
     await expect(page.getByLabel('Your clip from 0:02.0')).toBeVisible()
     await expect(page.getByLabel('Simulated clip')).toBeVisible()
-    expect(paidFor).toEqual(['The boxer tucks his chin'])
+
+    // Left with "Back to clip" while its frame was on the way: nothing is simulated.
+    await show(1)
+    await expect.poll(() => uploads).toBe(3)
+    await page.getByRole('button', { name: 'Back to clip' }).click()
+    await answer(3, 201)
+
+    // An older one that fails late says nothing over the newer one.
+    await show(1)
+    await expect.poll(() => uploads).toBe(4)
+    await show(2)
+    await expect(page.getByLabel('Simulated clip')).toBeVisible({ timeout: 20_000 })
+    await answer(4, 503)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByLabel('Your clip from 0:02.0')).toBeVisible()
+    expect(new Set(paidFor)).toEqual(new Set(['The boxer tucks his chin']))
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
