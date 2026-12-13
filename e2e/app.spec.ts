@@ -77,6 +77,17 @@ test('a whole bout by keyboard, with no network, and no waiting between clips', 
   })
   await page.context().setOffline(true)
   await page.getByRole('button', { name: 'Fight with keyboard' }).click()
+  // Several clips in, the health bars and the caption must still be drawn over the video.
+  await expect(page.locator('.caption.tell')).toBeVisible()
+  const onTop = await page.evaluate(() =>
+    ['.hud .clockbox', '.hud .hp-you', '.caption'].filter((selector) => {
+      const element = document.querySelector(selector)
+      if (!element) return true
+      const box = element.getBoundingClientRect()
+      return !element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+    }),
+  )
+  expect(onTop, 'covered by the video').toEqual([])
 
   const result = heading(page, /Knockout|You won on points|You lost on points|He stopped you|Draw/)
   const nextRound = page.getByRole('button', { name: /Start round/ })

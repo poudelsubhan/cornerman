@@ -190,6 +190,10 @@ ol {
   height: 100%;
   object-fit: cover;
 }
+/* The stage stacks its clips with z-index; that must not reach the captions and health bars. */
+.media .host {
+  isolation: isolate;
+}
 .media-video {
   aspect-ratio: 1248 / 704;
   width: 100%;
