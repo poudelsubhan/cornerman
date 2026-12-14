@@ -77,7 +77,7 @@ Claude calls are billed separately by Anthropic. The server stops at 60 live cli
 - The suggested moves are ones that passed a test. Each is generated live, but with the caption it passed with, so it looks the same each time. What you type is new every time.
 - Short, physical moves work best. Some typed moves will not appear on screen as written. In the first test, one of three did.
 - The review reads still frames, 8 a second, over at most 12 seconds. It can miss things and be wrong. Check it with a coach.
-- The film room has been tested on generated test footage, not yet on real sparring.
+- The film room has been tried on real footage from one gym video only. Treat that as a small sample.
 - Tested in Chrome on a Mac.
 
 ## Privacy
